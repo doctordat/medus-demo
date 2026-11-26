@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Medus – bản thử nghiệm nền tảng kết nối bác sĩ, điều dưỡng và người bệnh ung thư">
+<title>Medus</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: thanh vai trò + khung điện thoại + bảng "luồng 7 chặng & dòng thời gian ca" (máy tính); app toàn màn hình (điện thoại). Giao diện sáng kiểu công cụ lâm sàng. */
+:root{
+  color-scheme:light;
+  --stage:#e6eaee; --bg:#f2f4f7; --card:#ffffff; --ink:#111b24; --muted:#5b6876; --line:#dde3e9;
+  --head:#0b3b4f; --brand:#0b7a75; --brand-2:#075e5a; --brand-soft:#e3f2f1;
+  --sel:#0b3b4f; --warn:#a35a00; --warn-soft:#fdf0dc; --danger:#c22b2b; --danger-soft:#fbe7e7; --ok:#1b7d45; --ok-soft:#e2f3e8;
+  --info:#2c5aa0; --info-soft:#e6eefa;
+  --font:"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--stage);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.roles{display:flex;gap:2px;background:var(--card);padding:3px;border-radius:10px;border:1px solid var(--line);flex-wrap:wrap}
+.roles button{border:0;background:none;padding:7px 12px;border-radius:8px;font-weight:600;color:var(--muted);position:relative}
+.roles button[aria-pressed="true"]{background:var(--head);color:#fff}
+.roles .dot{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--danger)}
+.play{border:1px solid var(--head);background:var(--card);color:var(--head);border-radius:10px;padding:7px 14px;font-weight:600;display:flex;gap:6px;align-items:center}
+.play[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff}
+.ghostbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 12px;font-weight:600;color:var(--muted)}
+.caption{max-width:820px;margin:0 auto 12px;background:var(--head);color:#fff;border-radius:12px;padding:10px 16px;font-size:16px;font-weight:600;text-align:center;text-wrap:balance}
+.caption small{display:block;font-size:12px;font-weight:500;opacity:.75}
+.wrap{display:flex;gap:24px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.phone{width:390px;max-width:100%;height:min(800px,calc(100vh - 130px));min-height:620px;background:var(--bg);border-radius:44px;border:11px solid #0f1418;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(10,30,45,.28);position:relative}
+.status{display:flex;justify-content:space-between;padding:9px 24px 3px;font-size:12px;font-weight:600;background:var(--head);color:#fff;font-variant-numeric:tabular-nums}
+.appbar{background:var(--head);color:#fff;padding:6px 16px 12px;display:flex;align-items:center;gap:10px}
+.appbar .t{flex:1;min-width:0}
+.appbar small{opacity:.72;display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar h1{margin:1px 0 0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.appbar .back{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:9px;width:34px;height:34px;display:grid;place-items:center}
+.screen{flex:1;overflow-y:auto;padding:12px 12px 18px;display:flex;flex-direction:column;gap:10px}
+.nav{display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:8px}
+.nav button{flex:1;border:0;background:none;padding:8px 2px 4px;font-size:10.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+.nav button[aria-current="page"]{color:var(--brand);font-weight:700}
+.nav .badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--danger);color:#fff;border-radius:99px;font-size:10px;padding:0 5px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 6px;font-size:14px;font-weight:700}
+.sec{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:6px 2px -2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.muted{color:var(--muted);font-size:12px}
+p{margin:0}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-danger{background:var(--danger-soft);color:var(--danger)} .p-brand{background:var(--brand-soft);color:var(--brand-2)} .p-info{background:var(--info-soft);color:var(--info)} .p-mute{background:var(--bg);color:var(--muted)}
+.list{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.li{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 14px}
+.li:first-child{border-top:0}
+.li.alert{box-shadow:inset 3px 0 0 var(--danger)}
+.li .grow{flex:1;min-width:0}
+.li b{display:block;font-weight:600}
+.av{width:36px;height:36px;border-radius:10px;background:var(--brand-soft);color:var(--brand-2);display:grid;place-items:center;font-weight:700;flex:none;font-size:13px}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:600;background:var(--brand);color:#fff}
+.btn.ghost{background:var(--brand-soft);color:var(--brand-2)}
+.btn.small{padding:6px 11px;font-size:12px}
+.btn.danger{background:var(--danger)}
+.btn.dark{background:var(--head)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.kv span{font-size:11px;color:var(--muted)} .kv b{font-size:16px;font-variant-numeric:tabular-nums}
+.fld{padding:9px 0;border-top:1px solid var(--line)}
+.fld:first-of-type{border-top:0;padding-top:0}
+.fld .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:3px}
+.fld .val{font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 9px;font-size:13px;text-align:center;min-width:56px}
+.seg button[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:#fff;font-weight:600}
+.seg button .pts{display:block;font-size:11px;opacity:.7}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;text-align:left}
+.chip[aria-pressed="true"]{background:var(--info-soft);border-color:var(--info);color:var(--info);font-weight:600}
+.chip.red[aria-pressed="true"]{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+input[type=text],input[type=number]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);width:100%}
+.msg{border-radius:10px;padding:10px 12px;font-size:13px;border:1px solid transparent}
+.msg.danger{background:var(--danger-soft);border-color:#f0c4c4;color:#8a1d1d}
+.msg.warn{background:var(--warn-soft);border-color:#f1d6ad;color:#6e3d02}
+.msg.ok{background:var(--ok-soft);border-color:#bfe2cc;color:#145c34}
+.msg.info{background:var(--info-soft);border-color:#c7d7f0;color:#1f4277}
+.stg{display:flex;gap:3px;margin:2px 0}
+.stg i{flex:1;height:5px;border-radius:99px;background:var(--line)}
+.stg i.d{background:var(--brand)} .stg i.c{background:var(--warn)}
+.test{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.test:first-of-type{border-top:0;padding-top:0}
+.test .grow{flex:1;min-width:0}
+.steps4{display:flex;gap:2px;margin-top:4px}
+.steps4 span{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--bg);color:var(--muted)}
+.steps4 span.on{background:var(--head);color:#fff}
+.ai{border:1px dashed #b9c6d3;border-radius:10px;padding:10px 12px;background:#fbfcfd}
+.ai .ref{font-size:11px;color:var(--info);margin-top:4px}
+.ai.ok{border-style:solid;border-color:#bfe2cc;background:var(--ok-soft)}
+.ai.skip{opacity:.55}
+.tl{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.tl li{position:relative;font-size:13px}
+.tl li::before{content:"";position:absolute;left:-22px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.tl li .who{font-weight:600}
+.dose{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.dose.first{border-top:0;padding-top:0}
+.dose .t{font-weight:700;font-variant-numeric:tabular-nums;width:44px}
+.dose .grow{flex:1;min-width:0}
+.sos{width:100%;border:0;border-radius:12px;padding:13px;background:var(--danger);color:#fff;font-weight:700;font-size:15px;display:flex;gap:8px;justify-content:center;align-items:center}
+.result{background:var(--head);color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:14px;align-items:center}
+.result .num{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.result .num small{font-size:13px;font-weight:500;opacity:.8;margin-left:3px}
+.result .txt{font-size:13px;flex:1;min-width:0}
+.result.ok{background:var(--ok)} .result.warn{background:#9a5a07} .result.danger{background:var(--danger)}
+.formula{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:8px 10px}
+.unit{display:flex;align-items:center;gap:6px}
+.unit em{font-style:normal;color:var(--muted);font-size:12px;min-width:44px}
+.bubble{border-radius:10px;padding:9px 11px;font-size:13px;background:var(--bg)}
+.bubble.me{background:var(--info-soft)}
+.bubble b{display:block;font-size:12px}
+.note{font-size:11px;color:var(--muted);text-align:center}
+.hl{animation:hl 1.4s ease-out}
+@keyframes hl{20%{box-shadow:0 0 0 4px rgba(11,122,117,.55)}100%{box-shadow:0 0 0 0 rgba(11,122,117,0)}}
+.toast{position:absolute;left:14px;right:14px;bottom:78px;background:#111b24;color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;font-size:13px;z-index:20;text-align:center}
+.side{width:360px;max-width:100%;display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.panel h2{margin:0 0 8px;font-size:15px}
+.flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:s}
+.flow li{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted)}
+.flow li::before{counter-increment:s;content:counter(s);width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.flow li.d{color:var(--ink)} .flow li.d::before{background:var(--brand);border-color:var(--brand);color:#fff}
+.flow li.c{color:var(--ink);font-weight:700} .flow li.c::before{background:var(--warn);border-color:var(--warn);color:#fff}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;max-height:330px;overflow-y:auto}
+.log li{font-size:12.5px;border-left:3px solid var(--line);padding-left:8px}
+.log li time{color:var(--muted);font-size:11px;display:block;font-variant-numeric:tabular-nums}
+.log li.new{border-left-color:var(--brand)}
+.demo{padding:10px 12px;background:var(--warn-soft);color:#6e3d02;border-radius:10px;font-size:12px}
+/* Chế độ video: các màn trình bày phủ toàn khung */
+.slide{position:fixed;inset:0;z-index:50;background:var(--head);color:#fff;display:flex;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top,0px) + 40px) max(32px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(32px,env(safe-area-inset-left,0px))}
+.slide .in{max-width:980px;width:100%;display:flex;flex-direction:column;gap:22px}
+.slide .kick{font-size:15px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#8fd3cc}
+.slide h2{margin:0;font-size:clamp(30px,4.6vw,54px);line-height:1.12;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.slide .big{font-size:clamp(64px,11vw,128px);font-weight:700;line-height:1;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
+.slide p.lead{margin:0;font-size:clamp(18px,2.2vw,24px);line-height:1.5;color:#d6e6ea;max-width:820px}
+.slide .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.slide .col{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px 20px}
+.slide .col b{display:block;font-size:19px;margin-bottom:8px}
+.slide .col span{display:block;font-size:16px;line-height:1.5;color:#d6e6ea}
+.slide .col.bad{border-color:rgba(255,140,140,.45)} .slide .col.bad b{color:#ffb4b4}
+.slide .col.good b{color:#8fd3cc}
+.slide .roles4{display:flex;flex-wrap:wrap;gap:10px}
+.slide .roles4 span{background:#fff;color:var(--head);border-radius:10px;padding:10px 16px;font-weight:700;font-size:18px}
+.slide ol.st{margin:0;padding-left:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 28px;font-size:18px;color:#d6e6ea}
+.slide .foot{font-size:13px;color:#9fb6bf}
+.slide .brand{font-size:clamp(56px,9vw,104px);font-weight:700;letter-spacing:-.04em}
+.slide .bar{height:4px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+.slide .bar i{display:block;height:100%;width:0;background:#8fd3cc}
+@media (prefers-reduced-motion:no-preference){.slide .in{animation:sin .5s ease-out}@keyframes sin{from{opacity:0;transform:translateY(12px)}}}
+@media (max-width:760px){
+  body{padding-block:8px}
+  .phone{height:calc(100dvh - 90px);min-height:560px;border-width:0;border-radius:16px;box-shadow:none}
+  .side{order:2}
+}
+@media (prefers-reduced-motion:reduce){.hl{animation:none}}
+</style>
+<style>[hidden]{display:none!important}body{margin:0}</style>
+</head>
+<body>
+
+
+<div class="top">
+  <div class="roles" role="group" aria-label="Chọn vai trò">
+    <button id="r-patient" data-a="role" data-v="patient">Người bệnh</button>
+    <button id="r-nurse" data-a="role" data-v="nurse">Điều dưỡng</button>
+    <button id="r-docA" data-a="role" data-v="docA">BS A</button>
+    <button id="r-docB" data-a="role" data-v="docB">BS B</button>
+  </div>
+  <button class="play" id="play" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg><span>Chạy demo tự động</span></button>
+  <button class="play" id="videoBtn" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Chế độ video</span></button>
+  <button class="ghostbtn" id="resetBtn">Làm lại từ đầu</button>
+</div>
+<div class="slide" id="slide" hidden></div>
+<div class="caption" id="caption" hidden></div>
+
+<div class="wrap">
+  <div class="phone" id="phone">
+    <div class="status"><span id="clock"></span><span>Medus</span></div>
+    <div class="appbar" id="appbar"></div>
+    <main class="screen" id="screen"></main>
+    <nav class="nav" id="nav"></nav>
+  </div>
+  <aside class="side">
+    <div class="panel"><h2>Luồng chăm sóc 7 chặng</h2><ol class="flow" id="flow"></ol></div>
+    <div class="panel"><h2>Dòng thời gian ca <span class="muted" id="caseid"></span></h2><ul class="log" id="log"></ul></div>
+    <div class="demo">Bản thử nghiệm v0.5. Người bệnh, kết quả, gợi ý AI và tương tác thuốc đều là dữ liệu giả lập để minh họa, không dùng cho chẩn đoán hay điều trị thật.</div>
+  </aside>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const IC = {
+  users:'<path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 19v-1a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>',
+  calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  pill:'<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M7 10l7 7"/>',
+  home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+  alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  book:'<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+  bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  chat:'<path d="M5 5h14v10H9l-4 4z"/>', list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', chev:'<path d="M9 5l7 7-7 7"/>'
+};
+const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const B = (a, v, label, cls="btn small", id="", extra="") => `<button class="${cls}" data-a="${a}" data-v="${esc(v)}"${id?` id="${id}"`:""} ${extra}>${label}</button>`;
+
+/* ---------- Danh mục dùng chung ---------- */
+const WHO = {patient:"Người bệnh · Trần Thị Mai", nurse:"ĐD. Phạm Thu Hà", docA:"BS A · Nguyễn Minh Khoa", docB:"BS B · Trần Lan Anh", sys:"Medus"};
+const STAGES = ["Khai báo trước lần khám đầu","Điều dưỡng chuẩn bị lượt khám","Bác sĩ A đánh giá, lên kế hoạch xét nghiệm","Bác sĩ A hội chẩn với bác sĩ B","Điều trị và chăm sóc tại nhà","Báo triệu chứng khẩn","Tái khám, cập nhật chu kỳ tiếp theo"];
+const FIELDS = [["reason","Lý do đi khám"],["site","Vị trí"],["dur","Xuất hiện từ"],["course","Diễn tiến"],["hx","Tiền căn bản thân"],["fam","Tiền căn gia đình"],["allergy","Dị ứng"],["meds","Thuốc đang dùng"],["supp","Thực phẩm bổ sung"]];
+const OPT = {
+  site:["Vú trái","Vú phải","Hai bên","Không rõ"], dur:["< 1 tháng","1–3 tháng","> 3 tháng","Không rõ"], course:["To dần","Không đổi","Nhỏ lại","Không rõ"],
+  allergy:["Không","Penicillin","Khác","Không rõ"],
+  hx:["Rung nhĩ","Tăng huyết áp","Đái tháo đường","Không có","Không rõ"],
+  fam:["Mẹ: ung thư buồng trứng","Chị/em gái: ung thư vú","Không có","Không rõ"],
+  files:["Siêu âm vú 20-11.jpg","Đơn thuốc tim mạch.jpg"]
+};
+const NQ = [["Khối ở vú có đau không?",["Có","Không","Không rõ"]],["Có tiết dịch núm vú không?",["Có","Không","Không rõ"]],["Chỉ số INR gần nhất là bao nhiêu?",["2,4 (tuần trước)","Chưa đo","Không rõ"]]];
+const TEST0 = [
+  {k:"us", g:"Hình ảnh", n:"Siêu âm vú – hạch nách", st:2, src:"Người bệnh tải lên", res:"Khối giảm âm 28 mm, 1/4 trên ngoài vú trái, BI-RADS 5; hạch nách trái nghi ngờ, dính nhau"},
+  {k:"mammo", g:"Hình ảnh", n:"Nhũ ảnh hai bên", st:0, res:"Khối bờ tua gai 30 mm vú trái, vi vôi hóa đa hình, BI-RADS 5"},
+  {k:"bx", g:"Giải phẫu bệnh", n:"Sinh thiết lõi kim u vú", st:0, res:"Carcinôm tuyến vú xâm nhiễm, loại không đặc biệt, độ mô học 2"},
+  {k:"ihc", g:"Giải phẫu bệnh", n:"Hóa mô miễn dịch ER, PR, HER2, Ki-67", st:0, res:"ER 90%, PR 60%, HER2 1+ (âm tính), Ki-67 30%"},
+  {k:"ca", g:"Dấu ấn khối u", n:"CA 15-3", st:0, res:"42 U/mL (tăng nhẹ)"},
+  {k:"ct", g:"Hình ảnh", n:"CT ngực – bụng – chậu, xạ hình xương", st:-1, res:"Không thấy tổn thương di căn xa"},
+  {k:"brca", g:"Xét nghiệm gen", n:"BRCA1/2", st:-1, res:"Đang chờ, trả kết quả sau 3 tuần"},
+  {k:"mri", g:"Hình ảnh", n:"MRI vú hai bên", st:-1, res:"U 31 mm, hạch nách trái N2, vú phải không tổn thương"}
+];
+const TST = ["Chờ chỉ định","Đã chỉ định","Có kết quả","Đã xem"];
+const T_OPT = ["T1","T2","T3","T4"], N_OPT = ["N0","N1","N2","N3"], M_OPT = ["M0","M1"];
+function breastStage(T,N,M){
+  if (!T||!N||!M) return null;
+  if (M==="M1") return "IV"; if (N==="N3") return "IIIC"; if (T==="T4") return "IIIB";
+  if (N==="N2" || (T==="T3" && N==="N1")) return "IIIA";
+  if ((T==="T2" && N==="N1") || (T==="T3" && N==="N0")) return "IIB";
+  if ((T==="T1" && N==="N1") || (T==="T2" && N==="N0")) return "IIA";
+  return "IA";
+}
+const ECOG = [["0","Hoạt động bình thường",100],["1","Hạn chế gắng sức, tự đi lại",80],["2","Tự chăm sóc, không làm việc",60],["3","Nằm giường > 50% thời gian",40],["4","Nằm liệt giường",20]];
+const REGIMENS = ["Hóa trị tân bổ trợ AC-T: Doxorubicin + Cyclophosphamide mỗi 21 ngày × 4, sau đó Paclitaxel hằng tuần × 12, rồi phẫu thuật","Phẫu thuật trước, hóa trị bổ trợ sau"];
+const HOME = {ondan:["Ondansetron 8 mg",["08:00","20:00"],"Ngày 1–3 sau truyền · chống nôn"], dexa:["Dexamethasone 4 mg",["08:00"],"Ngày 1–3 sau truyền · chống nôn"]};
+const SYM = ["Sốt ≥ 38°C","Ớn lạnh","Nôn nhiều","Tiêu chảy > 4 lần/ngày","Chảy máu bất thường","Khó thở"];
+const CARE = [["Chăm sóc sau truyền hóa chất","Uống 2 lít nước/ngày trong 3 ngày đầu, đo nhiệt độ sáng tối. Sốt từ 38°C: báo ngay qua nút khẩn và đến cấp cứu."],["Dinh dưỡng trong hóa trị","Chia 5–6 bữa nhỏ, ưu tiên cá, trứng, sữa; ăn chín uống sôi, tránh đồ sống. Ngưng viên nghệ theo chỉ định bác sĩ."],["Phòng nhiễm trùng khi hạ bạch cầu","Đeo khẩu trang nơi đông người, rửa tay thường xuyên, tránh tiếp xúc người đang ốm."]];
+const DOC_ORDERS = ["Đến ngay khoa cấp cứu gần nhà (không cần vào TP.HCM): đo công thức máu, cấy máu, nghi sốt giảm bạch cầu","Theo dõi tại nhà, hạ sốt bằng paracetamol, đo lại sau 2 giờ, báo lại nếu còn sốt"];
+
+/* ---------- Trạng thái ---------- */
+let S;
+function fresh(){
+  S = {
+    role:"patient", view:{patient:"intake", nurse:"queue", docA:"list", docB:"inbox"}, t:{d:1,m:7*60+20}, calc:null, C:{},
+    c:{
+      id:null, stage:1, submitted:false,
+      intake:{reason:"Sờ thấy khối cứng ở vú trái", site:"Vú trái", dur:"1–3 tháng", course:"To dần", hx:["Rung nhĩ"], fam:["Mẹ: ung thư buồng trứng"], allergy:"Không", meds:"Warfarin 2 mg/ngày (rung nhĩ)", supp:"Viên nghệ curcumin", files:["Siêu âm vú 20-11.jpg"]},
+      ver:{}, qs:[], filesOk:{}, summary:false, aOpened:false,
+      tests:TEST0.map(x => ({...x})), ecog:null, tnm:{T:null,N:null,M:null}, stageSaved:null, ai:{},
+      consult:null, plan:null, plans:[], draft:null,
+      doses:[], sched:[], care:[], tasks:[], qsPatient:[], symlog:[], alerts:[], fu:null, calcs:[],
+      tl:[]
+    }
+  };
+}
+fresh();
+const C = () => S.c;
+const pad = n => String(n).padStart(2,"0");
+const clock = () => `${pad(Math.floor(S.t.m/60))}:${pad(S.t.m%60)}`;
+const stamp = () => `Ngày ${S.t.d} · ${clock()}`;
+function tick(min=3){ S.t.m += min; if (S.t.m >= 24*60){ S.t.m -= 24*60; S.t.d++; } }
+function jump(day, hm){ S.t.d = day; S.t.m = hm; }
+function log(who, text){ tick(); C().tl.push({who:WHO[who]||who, text, at:stamp()}); }
+function setStage(n){ if (C().stage < n) C().stage = n; }
+
+function toast(msg){ $("#phone .toast")?.remove(); const d = document.createElement("div"); d.className="toast"; d.setAttribute("role","status"); d.textContent = msg; $("#phone").append(d); setTimeout(() => d.remove(), 2600); }
+function go(view, role){ if (role) S.role = role; S.view[S.role] = view; render(true); }
+
+/* ---------- Mảnh giao diện dùng chung ---------- */
+const fv = k => { const v = C().intake[k]; return Array.isArray(v) ? (v.length ? v.join(", ") : "Chưa khai") : (v || "Chưa khai"); };
+const verBadge = k => C().ver[k] ? `<span class="pill p-ok">Đã xác minh · ${esc(C().ver[k])}</span>` : `<span class="pill p-warn">Tự khai</span>`;
+const stageBar = () => `<div class="stg">${STAGES.map((_,i) => `<i class="${i+1<C().stage?"d":i+1===C().stage?"c":""}"></i>`).join("")}</div><div class="muted">Chặng ${C().stage}/7 · ${STAGES[C().stage-1]}</div>`;
+const T = k => C().tests.find(x => x.k===k);
+const openAlert = () => C().alerts.find(a => !a.closed);
+function missing(){
+  const c = C(), m = [];
+  const nv = FIELDS.filter(([k]) => !c.ver[k]).length; if (nv) m.push(`${nv} mục tự khai chưa xác minh`);
+  const nq = c.qs.filter(q => !q.a).length; if (nq) m.push(`${nq} câu hỏi bổ sung chưa có trả lời`);
+  if (T("bx").st < 2) m.push("Chưa có giải phẫu bệnh"); if (T("ihc").st < 2) m.push("Chưa có ER/PR/HER2");
+  if (!c.stageSaved) m.push("Chưa xác nhận giai đoạn TNM");
+  return m;
+}
+function aiList(){
+  const c = C(), out = [];
+  if (T("ihc").st < 2) out.push({id:"ihc", t:"Chưa có ER, PR, HER2: cần để xác định phân nhóm sinh học và giai đoạn tiên lượng.", ref:"AJCC 8th – Ung thư vú; NCCN Breast Cancer", act:"Chỉ định hóa mô miễn dịch"});
+  if (c.intake.fam.some(f => f.includes("buồng trứng"))) out.push({id:"brca", t:"Mẹ ung thư buồng trứng (người bệnh tự khai): đủ tiêu chí cân nhắc xét nghiệm BRCA1/2.", ref:"NCCN Genetic/Familial High-Risk Assessment: Breast, Ovarian", act:"Chỉ định BRCA1/2"});
+  if (T("us").st >= 3) out.push({id:"ct", t:"Hạch nách nghi ngờ trên siêu âm: nên đánh giá di căn xa trước điều trị.", ref:"NCCN Breast Cancer – đánh giá ban đầu giai đoạn III", act:"Chỉ định CT, xạ hình xương"});
+  if (/warfarin/i.test(c.intake.meds) && c.intake.supp) out.push({id:"ddi", t:"Đang dùng Warfarin và viên nghệ (tự khai): rà soát tương tác trước khi kê đơn.", ref:"Cơ sở dữ liệu tương tác thuốc – bản mẫu", act:"Ghi nhận, rà soát khi kê đơn"});
+  return out;
+}
+const doseDue = d => d.day < S.t.d || (d.day === S.t.d && d.t <= clock());
+function doseStats(){ const ds = C().doses.filter(doseDue); const n = s => ds.filter(d => d.st===s).length; return {ok:n("ok"), miss:n("miss"), wait:n("wait"), hold:n("hold")}; }
+function adherence(){ const s = doseStats(), den = s.ok + s.miss + s.wait; return den ? Math.round(100*s.ok/den) : null; }
+// Mô phỏng các ngày người bệnh tự dùng app khi demo nhảy thời gian
+function simulateDays(from, to){
+  C().doses.forEach(d => { if (d.day>=from && d.day<to && d.st==="wait"){
+    if (d.n.startsWith("Warfarin") && (d.day===12)) d.st = "miss";
+    else if (d.n.startsWith("Warfarin") && d.day===17) d.st = "wait";
+    else d.st = "ok"; d.sim = true; } });
+}
+function genDoses(ver, startDay, endDay, homeKeys, suppHold){
+  const c = C();
+  for (let day = startDay; day <= endDay; day++){
+    if (day <= startDay + 2) homeKeys.forEach(k => HOME[k][1].forEach(t => c.doses.push({day, t, n:HOME[k][0], note:HOME[k][2], st:"wait", ver})));
+    c.doses.push({day, t:"20:00", n:"Warfarin 2 mg", note:"Tiếp tục · theo dõi INR", st:"wait", ver});
+    c.doses.push({day, t:"08:00", n:"Viên nghệ curcumin", note:"Ngưng trong thời gian hóa trị", st: suppHold ? "hold" : "wait", ver});
+  }
+}
+const today = () => C().doses.map((d,i) => ({...d, i})).filter(d => d.day === S.t.d).sort((a,b) => a.t.localeCompare(b.t));
+const ALERT_FLOW = ["Mới","Đã tiếp nhận","Có hướng xử lý","Đã đóng"];
+function alertStep(a, s, who){ a.status = s; a.hist.push({s, who:WHO[who], at:stamp()}); }
+
+/* ---------- NGƯỜI BỆNH ---------- */
+const patient = {
+  intake(){
+    const c = C(), i = c.intake;
+    if (c.submitted) return patient.record();
+    const seg = (k) => `<div class="seg">${OPT[k].map(o => `<button data-a="in-seg" data-v="${k}|${o}" aria-pressed="${i[k]===o}">${o}</button>`).join("")}</div>`;
+    const multi = (k) => `<div class="chips">${OPT[k].map(o => `<button class="chip" data-a="in-multi" data-v="${k}|${o}" aria-pressed="${i[k].includes(o)}">${o}</button>`).join("")}</div>`;
+    return {bar:`<small>Trước lần khám đầu · khoảng 5 phút</small><h1>Khai báo sức khỏe</h1>`, html:`
+      <div class="msg info">Khai những gì bạn biết. Không chắc thì chọn “Không rõ”, điều dưỡng sẽ hỏi lại.</div>
+      <div class="card">
+        <div class="fld"><div class="lab">Lý do đi khám</div><input type="text" id="in-reason" data-in="reason" value="${esc(i.reason)}"></div>
+        <div class="fld"><div class="lab">Vị trí</div>${seg("site")}</div>
+        <div class="fld"><div class="lab">Xuất hiện từ</div>${seg("dur")}</div>
+        <div class="fld"><div class="lab">Diễn tiến</div>${seg("course")}</div>
+      </div>
+      <div class="card">
+        <div class="fld"><div class="lab">Tiền căn bản thân</div>${multi("hx")}</div>
+        <div class="fld"><div class="lab">Tiền căn gia đình</div>${multi("fam")}</div>
+        <div class="fld"><div class="lab">Dị ứng</div>${seg("allergy")}</div>
+      </div>
+      <div class="card">
+        <div class="fld"><div class="lab">Thuốc đang dùng</div><input type="text" data-in="meds" value="${esc(i.meds)}"></div>
+        <div class="fld"><div class="lab">Thực phẩm bổ sung</div><input type="text" data-in="supp" value="${esc(i.supp)}"></div>
+        <div class="fld"><div class="lab">Kết quả đã có</div>${multi("files")}</div>
+      </div>
+      ${B("submit","", "Gửi bản khai cho điều dưỡng","btn block","submitIntake")}`};
+  },
+  record(){
+    const c = C();
+    return {bar:`<small>Mã hồ sơ ${c.id}</small><h1>Hồ sơ của tôi</h1>`, html:`
+      <div class="card">${stageBar()}</div>
+      <div class="card">${FIELDS.map(([k,l]) => `<div class="fld"><div class="lab">${l}${verBadge(k)}</div><div class="val">${esc(fv(k))}</div></div>`).join("")}</div>
+      ${c.plans.length ? `<div class="sec">Kế hoạch điều trị</div>${c.plans.slice().reverse().map((p,n) => `<div class="card"><div class="row"><h3>Phiên bản ${p.ver}</h3><span class="pill ${n?"p-mute":"p-ok"}">${n?"Đã thay thế":"Đang áp dụng"}</span></div><p>${esc(p.reg)}</p><p class="muted">${esc(p.by)} duyệt · ${p.at}</p></div>`).join("")}` : ""}`};
+  },
+  home(){
+    const c = C();
+    if (!c.submitted) return patient.intake();
+    const pend = c.qs.filter(q => !q.a), a = openAlert(), ad = adherence();
+    return {bar:`<small>Xin chào</small><h1>Trần Thị Mai</h1>`, html:`
+      <div class="card"><div class="row"><div><span class="muted">Mã hồ sơ</span><br><b style="font-size:18px;letter-spacing:.05em">${c.id}</b></div>${ad!==null?`<div style="text-align:right"><span class="muted">Uống thuốc đúng lịch</span><br><b>${ad}%</b></div>`:""}</div><div style="margin-top:8px">${stageBar()}</div></div>
+      ${a ? `<div class="msg danger"><b>Cảnh báo đã gửi lúc ${a.at} · ${a.status}</b><br>${a.ack?`${esc(a.ack)} đang xử lý.`:"Điều dưỡng và BS A đã nhận, đang chờ tiếp nhận."}${a.order?`<br><br><b>Chỉ định của bác sĩ:</b> ${esc(a.order)}`:""}<br><br>Nếu khó thở, lơ mơ hoặc chảy máu nhiều: gọi <b>115</b> ngay.</div>` : ""}
+      ${pend.map((q,n) => `<div class="card" style="border-color:var(--info)"><div class="row"><h3>Điều dưỡng hỏi thêm</h3><span class="pill p-info">Cần trả lời</span></div><p style="margin-bottom:8px">${esc(q.q)}</p><div class="seg">${q.o.map(o => `<button data-a="answer" data-v="${c.qs.indexOf(q)}|${o}" id="ans-${n}-${q.o.indexOf(o)}">${o}</button>`).join("")}</div></div>`).join("")}
+      ${today().length ? `<div class="card"><div class="row"><h3>Thuốc hôm nay</h3><span class="muted">Ngày ${S.t.d} · đơn v${today()[0].ver}</span></div>${today().map((d,n) => `
+        <div class="dose ${n?"":"first"}"><span class="t">${d.t}</span><span class="grow"><b style="font-weight:600">${esc(d.n)}</b><br><span class="muted">${esc(d.note)}</span></span>
+        ${d.st==="hold" ? `<span class="pill p-mute">Tạm ngưng theo chỉ định</span>` : d.st==="ok" ? `<span class="pill p-ok">Đã uống</span>` : d.st==="miss" ? `<span class="pill p-warn">Đã báo quên</span>` :
+          `<span style="display:flex;gap:4px">${B("dose",d.i+"|ok","Uống","btn small","dose-"+n)}${B("dose",d.i+"|miss","Quên","btn small ghost","miss-"+n)}</span>`}</div>`).join("")}</div>` : ""}
+      ${c.sched.length ? `<div class="card"><h3>Lịch sắp tới</h3>${c.sched.map((s,n) => `<div class="dose ${n?"":"first"}"><span class="t" style="width:62px">Ngày ${s[0]}</span><span class="grow">${esc(s[1])}</span></div>`).join("")}</div>` : ""}
+      ${c.plan ? `<button class="sos" data-a="go" data-v="sos" id="sosbtn">${ic("alert")} Báo triệu chứng khẩn</button>
+      <div class="grid2">${B("go","symlog","Ghi triệu chứng","btn ghost","btn-symlog")}${B("go","ask","Gửi câu hỏi","btn ghost","btn-ask")}</div>` : `<div class="msg info">${c.summary?"Bác sĩ đang xem hồ sơ của bạn.":"Điều dưỡng đang xem bản khai của bạn."}</div>`}`};
+  },
+  symlog(){ return {back:"home", bar:`<small>Bác sĩ sẽ xem lại khi tái khám</small><h1>Ghi triệu chứng</h1>`, html:`
+      <div class="card"><h3>Hôm nay bạn thấy thế nào?</h3><div class="chips">${["Buồn nôn nhẹ","Mệt","Ăn kém","Táo bón","Rụng tóc","Tê đầu ngón tay"].map((s,n) => B("sym",s,s,"chip","sl-"+n)).join("")}</div></div>
+      ${C().symlog.length ? `<div class="card"><h3>Đã ghi</h3>${C().symlog.map(s => `<p class="muted">${s.at} · ${esc(s.s)}</p>`).join("")}</div>`:""}`}; },
+  ask(){ return {back:"home", bar:`<small>Điều dưỡng trả lời trong giờ hành chính</small><h1>Gửi câu hỏi</h1>`, html:`
+      ${C().qsPatient.map(q => `<div class="bubble me"><b>Bạn · ${q.at}</b>${esc(q.q)}</div>${q.r?`<div class="bubble"><b>${WHO.nurse}</b>${esc(q.r)}</div>`:""}`).join("")}
+      <div class="card"><h3>Chọn câu hỏi</h3><div class="chips">${["Tôi có được uống nước cam khi hóa trị không?","Rụng tóc bao lâu thì mọc lại?","Tôi có cần kiêng tôm cua không?"].map((q,n) => B("pask",q,q,"chip","pq-"+n)).join("")}</div></div>`}; },
+  sos(){
+    const d = S.sos || (S.sos = {sym:[], onset:null});
+    return {back:"home", bar:`<small>Gửi đồng thời đến điều dưỡng và BS A</small><h1>Báo triệu chứng khẩn</h1>`, html:`
+      <div class="msg danger">Khó thở nặng, lơ mơ, chảy máu nhiều: gọi <b>115</b> hoặc đến cấp cứu gần nhất ngay, không chờ trả lời.</div>
+      <div class="card"><div class="fld"><div class="lab">Triệu chứng</div><div class="chips">${SYM.map((s,n) => `<button class="chip red" id="sym-${n}" data-a="sos-sym" data-v="${s}" aria-pressed="${d.sym.includes(s)}">${s}</button>`).join("")}</div></div>
+        <div class="fld"><div class="lab">Bắt đầu từ</div><div class="seg">${["Dưới 1 giờ","1–6 giờ","Trên 6 giờ"].map((o,n) => `<button data-a="sos-onset" data-v="${o}" id="on-${n}" aria-pressed="${d.onset===o}">${o}</button>`).join("")}</div></div>
+        <div class="fld"><div class="lab">Nhiệt độ</div><div class="unit"><input type="number" id="temp" value="38.7" step="0.1"><em>°C</em></div></div>
+        <div class="fld"><div class="lab">Số liên hệ</div><div class="val">Số đã đăng ký · người nhà: chồng</div></div></div>
+      ${B("sendSos","","Gửi cảnh báo","sos","sendSos", d.sym.length&&d.onset?"":"disabled")}`};
+  },
+  care(){ const c = C(); return {bar:`<small>Từ điều dưỡng và bác sĩ</small><h1>Hướng dẫn</h1>`, html:
+      (c.care.length ? c.care.map(x => `<div class="card" style="border-color:var(--brand)"><div class="row"><h3>${esc(x.t)}</h3><span class="pill p-ok">${x.at}</span></div><p>${esc(x.b)}</p><p class="muted" style="margin-top:6px">${esc(x.by)}</p></div>`).join("") : `<div class="msg info">Chưa có hướng dẫn. Điều dưỡng sẽ gửi sau khi bác sĩ duyệt kế hoạch.</div>`)}; },
+  shop(){
+    const items = [["DD","Sữa dinh dưỡng y học năng lượng cao","Cho người bệnh sụt cân khi hóa trị","385.000 đ","#e3f2f1","#075e5a"],["NK","Nhiệt kế điện tử","Theo dõi sốt tại nhà sau truyền","210.000 đ","#fbe7e7","#8a1d1d"],["KT","Khẩu trang y tế 4 lớp · hộp 50","Giảm nguy cơ nhiễm trùng khi hạ bạch cầu","60.000 đ","#e6edf6","#0b3b4f"],["NS","Nước súc miệng không cồn","Giảm viêm loét miệng khi hóa trị","95.000 đ","#fdf0dc","#6e3d02"]];
+    return {bar:`<small>Sản phẩm có giấy phép lưu hành</small><h1>Cửa hàng</h1>`, html:`
+      <div class="msg warn">Sản phẩm hỗ trợ không thay thế thuốc điều trị. Hỏi bác sĩ trước khi dùng thực phẩm bổ sung.</div>
+      <div class="list">${items.map((i,n) => `<div class="li"><span class="av" style="background:${i[4]};color:${i[5]};width:44px;height:44px">${i[0]}</span><span class="grow"><b>${i[1]}</b><span class="muted">${i[2]}</span><br><b style="color:var(--brand-2)">${i[3]}</b></span>${B("buy",i[1],"Thêm","btn small ghost","buy-"+n)}</div>`).join("")}</div>`};
+  }
+};
+
+/* ---------- ĐIỀU DƯỠNG ---------- */
+const nurse = {
+  queue(){
+    const c = C();
+    const rows = [];
+    if (c.submitted) rows.push(`<button class="li ${openAlert()?"alert":""}" data-a="go" data-v="case" id="q-case"><span class="av">Mai</span><span class="grow"><b>Trần Thị Mai · ${c.id}</b><span class="muted">${esc(c.intake.reason)} · chặng ${c.stage}/7</span></span>${openAlert()?`<span class="pill p-danger">Khẩn</span>`:!c.summary?`<span class="pill p-warn">Mới</span>`:`<span class="pill p-brand">Đang theo dõi</span>`}</button>`);
+    rows.push(`<div class="li"><span class="av">Hà</span><span class="grow"><b>Lê Thu Hà · MD-24027</b><span class="muted">Tái khám sau hóa trị chu kỳ 3</span></span><span class="pill p-mute">09:30</span></div>`);
+    rows.push(`<div class="li"><span class="av">Ng</span><span class="grow"><b>Phạm Văn Nghĩa · MD-24012</b><span class="muted">Ung thư phổi · lấy kết quả CT</span></span><span class="pill p-mute">10:15</span></div>`);
+    return {bar:`<small>ĐD. Phạm Thu Hà · Ngoại trú ung bướu</small><h1>Hàng đợi hôm nay</h1>`, html:`
+      ${!c.submitted ? `<div class="msg info">Chưa có bản khai mới.</div>` : ""}
+      <div class="list">${rows.join("")}</div>
+      ${c.tasks.filter(t=>!t.done).length ? `<div class="msg warn">${c.tasks.filter(t=>!t.done).length} việc cần làm cho Trần Thị Mai. Xem ở mục “Việc cần làm”.</div>` : ""}`};
+  },
+  case(){
+    const c = C(); if (!c.submitted) return nurse.queue();
+    const asked = new Set(c.qs.map(q => q.q));
+    return {back:"queue", bar:`<small>${c.id} · Nữ, 48 tuổi · Tuy Hòa, Phú Yên</small><h1>Trần Thị Mai</h1>`, html:`
+      <div class="card">${stageBar()}</div>
+      <div class="sec">Bản khai của người bệnh</div>
+      <div class="card">${FIELDS.map(([k,l]) => `<div class="fld"><div class="lab">${l}${c.ver[k]?verBadge(k):B("verify",k,"Xác minh","btn small ghost","v-"+k)}</div><div class="val">${esc(fv(k))}</div></div>`).join("")}
+        <div style="margin-top:8px">${B("verifyAll","","Xác minh tất cả sau khi hỏi lại","btn small dark","verifyAll", FIELDS.every(([k])=>c.ver[k])?"disabled":"")}</div></div>
+      <div class="sec">Tài liệu đính kèm</div>
+      <div class="card">${c.intake.files.length ? c.intake.files.map((f,n) => `<div class="dose ${n?"":"first"}">${ic("file")}<span class="grow">${esc(f)}</span>${c.filesOk[f]?`<span class="pill p-ok">Đã kiểm tra</span>`:B("fileok",f,"Kiểm tra","btn small ghost","f-"+n)}</div>`).join("") : `<p class="muted">Không có.</p>`}</div>
+      <div class="sec">Hỏi bổ sung</div>
+      <div class="card">
+        ${c.qs.map(q => `<div class="bubble me" style="margin-bottom:6px"><b>Đã hỏi · ${q.at}</b>${esc(q.q)}</div>${q.a?`<div class="bubble" style="margin-bottom:6px"><b>Người bệnh trả lời</b>${esc(q.a)}</div>`:`<p class="muted" style="margin-bottom:6px">Chờ người bệnh trả lời…</p>`}`).join("")}
+        <div class="chips">${NQ.filter(([q]) => !asked.has(q)).map(([q],n) => B("nq",q,q,"chip","nq-"+NQ.findIndex(x=>x[0]===q))).join("")}</div>
+      </div>
+      ${c.summary ? `<div class="msg ok">Đã gửi bản tóm tắt cho BS A.</div>` : B("summary","","Gửi bản tóm tắt cho BS A","btn block","sendSummary")}`};
+  },
+  alerts(){
+    const c = C(), list = c.alerts.slice().reverse();
+    return {bar:`<small>Nhận cùng lúc với BS A</small><h1>Cảnh báo</h1>`, html: list.length ? list.map(a => alertCard(a,"nurse")).join("") : `<div class="msg ok">Không có cảnh báo.</div>`};
+  },
+  tasks(){
+    const c = C(), open = c.tasks.filter(t => !t.done), qs = c.qsPatient.filter(q => !q.r);
+    return {bar:`<small>Giao từ kế hoạch đã duyệt</small><h1>Việc cần làm</h1>`, html:`
+      ${open.map((t,n) => `<div class="card"><div class="row"><h3>${esc(t.t)}</h3><span class="pill p-warn">${esc(t.from)}</span></div><p class="muted" style="margin-bottom:8px">Trần Thị Mai · ${c.id}</p>${B("dotask",c.tasks.indexOf(t),"Gửi cho người bệnh","btn small","task-"+n)}</div>`).join("")}
+      ${qs.map((q,n) => `<div class="card"><div class="row"><h3>Câu hỏi của người bệnh</h3><span class="pill p-info">${q.at}</span></div><p style="margin-bottom:8px">${esc(q.q)}</p>${B("reply",c.qsPatient.indexOf(q),"Trả lời theo mẫu","btn small","rep-"+n)}</div>`).join("")}
+      ${!open.length && !qs.length ? `<div class="msg ok">Không còn việc tồn.</div>` : ""}
+      ${c.tasks.filter(t=>t.done).length ? `<div class="sec">Đã xong</div><div class="card">${c.tasks.filter(t=>t.done).map(t => `<p class="muted">✓ ${esc(t.t)} · ${t.at}</p>`).join("")}</div>`:""}`};
+  }
+};
+function alertCard(a, role){
+  const c = C();
+  return `<div class="card" style="border-color:${a.closed?"var(--line)":"var(--danger)"}">
+    <div class="row"><h3>Trần Thị Mai · ${c.id}</h3><span class="pill ${a.closed?"p-mute":"p-danger"}">${a.closed?"Đã đóng":"Khẩn"} · ${a.at}</span></div>
+    <p style="margin:2px 0 6px"><b>${esc(a.sym.join(", "))}</b> · ${a.temp}°C · bắt đầu ${esc(a.onset).toLowerCase()}</p>
+    <div class="muted" style="margin-bottom:6px">Gửi đồng thời: ĐD. Phạm Thu Hà và BS A · Phụ trách: ${a.ack?`<b style="color:var(--ink)">${esc(a.ack)}</b>`:"chưa có"}</div>
+    <div class="steps4" style="flex-wrap:wrap;margin-bottom:6px">${ALERT_FLOW.map(s => `<span class="${s===a.status?"on":""}">${s}</span>`).join("")}</div>
+    <div style="margin-bottom:8px">${a.hist.map(h => `<p class="muted">${h.at} · <b style="color:var(--ink)">${h.s}</b> · ${esc(h.who)}</p>`).join("")}</div>
+    ${a.prep ? `<div class="msg info" style="margin-bottom:8px"><b>Thông tin điều dưỡng chuẩn bị</b><br>${esc(a.prep)}</div>` : ""}
+    ${a.order ? `<div class="msg ok" style="margin-bottom:8px"><b>Hướng xử lý của BS A</b><br>${esc(a.order)}</div>` : ""}
+    ${a.guide ? `<p class="muted" style="margin-bottom:8px">Điều dưỡng đã gửi hướng dẫn cho người bệnh lúc ${a.guide}</p>` : ""}
+    ${a.closed ? "" : role==="nurse" ? (!a.ack ? B("ack","","Tiếp nhận, tôi phụ trách","btn small danger","ackBtn") : `<div style="display:flex;gap:6px;flex-wrap:wrap">${!a.prep ? B("prep","","Chuẩn bị thông tin cho bác sĩ","btn small","prepBtn") : ""}${!a.guide ? B("nguide","","Gửi hướng dẫn cho người bệnh","btn small ghost","nguideBtn") : ""}</div>${a.prep && !a.order ? `<p class="muted" style="margin-top:6px">Chờ BS A ghi hướng xử lý.</p>`:""}`)
+      : role==="docA" ? (!a.order ? `${!a.ack ? `<div style="margin-bottom:8px">${B("ackA","","Tôi tiếp nhận","btn small ghost","ackA")}</div>` : ""}<div class="sec" style="margin:0 0 6px">Ghi hướng xử lý</div><div class="chips">${DOC_ORDERS.map((o,n) => B("order",n,o,"chip","ord-"+n)).join("")}</div><div style="margin-top:8px">${B("calc","mascc","Tính MASCC","btn small ghost","go-mascc")}</div>` : B("closeAlert","","Đóng cảnh báo","btn small dark","closeAlert")) : ""}
+  </div>`;
+}
+
+/* ---------- BÁC SĨ A ---------- */
+const docA = {
+  list(){
+    const c = C(), a = openAlert();
+    return {bar:`<small>BS A · Nguyễn Minh Khoa · Nội ung bướu</small><h1>Lượt khám</h1>`, html:`
+      ${a ? `<div class="msg danger"><b>Cảnh báo khẩn từ Trần Thị Mai</b> · ${a.at}<br>${esc(a.sym.join(", "))}</div>`:""}
+      ${c.consult && c.consult.status==="Đã phản hồi" ? `<div class="msg info"><b>BS B đã phản hồi hội chẩn</b></div>` : ""}
+      ${c.consult && c.consult.status==="Yêu cầu thêm kết quả" ? `<div class="msg warn"><b>BS B yêu cầu thêm kết quả:</b> ${esc(c.consult.need)}</div>` : ""}
+      <div class="list">
+        ${c.summary ? `<button class="li ${a?"alert":""}" data-a="go" data-v="record" id="a-open"><span class="av">Mai</span><span class="grow"><b>Trần Thị Mai · ${c.id}</b><span class="muted">${c.stageSaved?`Ung thư vú trái, giai đoạn ${c.stageSaved.st}`:esc(c.intake.reason)} · chặng ${c.stage}/7</span></span>${a?`<span class="pill p-danger">Khẩn</span>`:!c.aOpened?`<span class="pill p-warn">Mới</span>`:`<span class="pill p-brand">Đang điều trị</span>`}</button>` : ""}
+        <div class="li"><span class="av">Hà</span><span class="grow"><b>Lê Thu Hà · MD-24027</b><span class="muted">Ung thư vú, hóa trị chu kỳ 3</span></span><span class="pill p-ok">92%</span></div>
+        <div class="li"><span class="av">Ng</span><span class="grow"><b>Phạm Văn Nghĩa · MD-24012</b><span class="muted">Ung thư phổi, chờ EGFR</span></span><span class="pill p-ok">88%</span></div>
+      </div>
+      ${!c.summary ? `<p class="note">Bản khai mới sẽ hiện ở đây sau khi điều dưỡng gửi tóm tắt.</p>` : ""}`};
+  },
+  record(){
+    const c = C(); if (!c.summary) return docA.list(); c.aOpened = true;
+    const miss = missing(), st = breastStage(c.tnm.T,c.tnm.N,c.tnm.M), a = openAlert();
+    const groups = [...new Set(c.tests.filter(t=>t.st>=0).map(t=>t.g))];
+    return {back:"list", bar:`<small>${c.id} · Nữ, 48 tuổi · Tuy Hòa, Phú Yên</small><h1>Trần Thị Mai</h1>`, html:`
+      ${a ? alertCard(a,"docA") : ""}
+      ${c.stage===7 && !c.fu ? B("go","followup","Mở bản tóm tắt tái khám","btn block dark","openFU") : ""}
+      <div class="card">${stageBar()}</div>
+      <div class="sec">Tóm tắt từ điều dưỡng</div>
+      <div class="card"><p><b>${esc(c.intake.reason)}</b>, ${esc(c.intake.site).toLowerCase()}, ${esc(c.intake.dur)}, ${esc(c.intake.course).toLowerCase()}.</p>
+        <p class="muted" style="margin-top:4px">Tiền căn: ${esc(fv("hx"))}. Gia đình: ${esc(fv("fam"))}. Thuốc: ${esc(c.intake.meds)}; ${esc(c.intake.supp)}. Dị ứng: ${esc(c.intake.allergy)}.</p>
+        ${c.qs.filter(q=>q.a).map(q => `<p class="muted">• ${esc(q.q)} → <b style="color:var(--ink)">${esc(q.a)}</b></p>`).join("")}
+        <p style="margin-top:6px">${FIELDS.every(([k])=>c.ver[k]) ? `<span class="pill p-ok">Bản khai đã xác minh · ĐD. Thu Hà</span>` : `<span class="pill p-warn">Còn mục tự khai</span>`}</p></div>
+      ${miss.length ? `<div class="msg warn"><b>Còn thiếu</b><br>${miss.map(esc).join("<br>")}</div>` : `<div class="msg ok">Đủ dữ liệu để lên kế hoạch điều trị.</div>`}
+      <div class="sec">Xét nghiệm</div>
+      <div class="card" id="tests">${groups.map(g => `<p class="muted" style="font-weight:700;margin:6px 0 2px">${g}</p>${c.tests.filter(t=>t.g===g && t.st>=0).map(t => `
+        <div class="test"><span class="grow"><b style="font-weight:600">${esc(t.n)}</b>${t.src?` <span class="pill p-warn">${esc(t.src)}</span>`:""}
+          <div class="steps4">${TST.map((s,i) => `<span class="${i===t.st?"on":""}">${s}</span>`).join("")}</div>
+          ${t.st>=2 ? `<p class="muted" style="margin-top:4px;color:var(--ink)">${esc(t.res)}</p>` : ""}</span>
+          ${t.st<3 ? B("test",t.k,["Chỉ định","Có kết quả","Đã xem"][t.st],"btn small "+(t.st===2?"dark":"ghost"),"t-"+t.k) : ""}</div>`).join("")}`).join("")}</div>
+      <div class="sec">Gợi ý AI · mô phỏng</div>
+      ${aiList().map(x => { const s = c.ai[x.id]; return `<div class="ai ${s||""}" id="ai-${x.id}"><p>${esc(x.t)}</p><div class="ref">Căn cứ: ${esc(x.ref)}</div>
+        <div style="display:flex;gap:6px;margin-top:8px">${s ? `<span class="pill ${s==="ok"?"p-ok":"p-mute"}">${s==="ok"?"Đã chấp nhận: "+esc(x.act):"Đã bỏ qua"}</span>` : B("ai",x.id+"|ok","Chấp nhận","btn small","aiok-"+x.id)+B("ai",x.id+"|skip","Bỏ qua","btn small ghost","aiskip-"+x.id)}</div></div>`; }).join("")}
+      <div class="sec">Thể trạng và giai đoạn</div>
+      <div class="card">
+        <div class="fld"><div class="lab">ECOG</div><div class="seg">${ECOG.map((e,i) => `<button data-a="ecog" data-v="${i}" id="ecog-${i}" aria-pressed="${c.ecog===i}">${e[0]}</button>`).join("")}</div>${c.ecog!==null?`<p class="muted" style="margin-top:4px">${ECOG[c.ecog][1]} · tương đương KPS ${ECOG[c.ecog][2]}</p>`:""}</div>
+        <div class="fld"><div class="lab">T · khối u</div><div class="seg">${T_OPT.map(o => `<button data-a="tnm" data-v="T|${o}" id="tnm-${o}" aria-pressed="${c.tnm.T===o}">${o}</button>`).join("")}</div></div>
+        <div class="fld"><div class="lab">N · hạch</div><div class="seg">${N_OPT.map(o => `<button data-a="tnm" data-v="N|${o}" id="tnm-${o}" aria-pressed="${c.tnm.N===o}">${o}</button>`).join("")}</div></div>
+        <div class="fld"><div class="lab">M · di căn xa</div><div class="seg">${M_OPT.map(o => `<button data-a="tnm" data-v="M|${o}" id="tnm-${o}" aria-pressed="${c.tnm.M===o}">${o}</button>`).join("")}</div></div>
+        ${st ? `<div class="result ${c.stageSaved?"ok":""}" style="margin-top:10px"><div class="num">${st}</div><div class="txt">Giai đoạn giải phẫu AJCC 8 · ${c.tnm.T}${c.tnm.N}${c.tnm.M}${c.stageSaved?`<br>Đã xác nhận · ${c.stageSaved.at}`:""}</div></div>
+          ${!c.stageSaved || c.stageSaved.st!==st ? `<div style="margin-top:8px">${B("saveStage",st,"Xác nhận và lưu giai đoạn","btn small dark","saveStage")}</div>` : ""}` : `<p class="muted">Chọn đủ T, N, M để tính giai đoạn.</p>`}
+      </div>
+      ${c.calcs.length ? `<div class="sec">Kết quả công cụ đã lưu</div><div class="card">${c.calcs.map((k,n) => `<div class="fld"><div class="lab">${esc(k.name)}<span class="pill p-brand">${esc(k.res)}</span></div><p class="muted">Đầu vào: ${esc(k.inp)}</p><p class="muted">${k.at} · ${esc(k.by)}</p></div>`).join("")}</div>` : ""}
+      <div class="grid2">${B("go","consult","Hội chẩn BS B","btn ghost","toConsult")}${B("go","plan","Kế hoạch điều trị","btn","toPlan")}</div>
+      <div class="sec">Dòng thời gian</div>
+      <div class="card"><ul class="tl">${c.tl.slice(-8).reverse().map(e => `<li><span class="who">${esc(e.who)}</span> · <span class="muted">${e.at}</span><br>${esc(e.text)}</li>`).join("")}</ul></div>`};
+  },
+  consult(){
+    const c = C(), k = c.consult;
+    if (!k){
+      const d = S.cdraft || (S.cdraft = {share:["Tóm tắt bệnh sử","Hình ảnh","Giải phẫu bệnh, HMMD","Giai đoạn TNM"]});
+      const SH = ["Tóm tắt bệnh sử","Hình ảnh","Giải phẫu bệnh, HMMD","Giai đoạn TNM","Thuốc đang dùng","Tiền căn gia đình"];
+      return {back:"record", bar:`<small>Gửi BS B · Trần Lan Anh · Ngoại vú</small><h1>Tạo hội chẩn</h1>`, html:`
+        <div class="card"><div class="fld"><div class="lab">Câu hỏi</div><p>${esc(consultQ())}</p></div>
+          <div class="fld"><div class="lab">Phần hồ sơ được chia sẻ</div><div class="chips">${SH.map((s,n) => `<button class="chip" data-a="share" data-v="${s}" id="sh-${n}" aria-pressed="${d.share.includes(s)}">${s}</button>`).join("")}</div><p class="muted" style="margin-top:6px">BS B chỉ thấy các phần được chọn.</p></div></div>
+        ${B("sendConsult","","Gửi hội chẩn","btn block","sendConsult")}`};
+    }
+    return {back:"record", bar:`<small>Với BS B · Trần Lan Anh</small><h1>Hội chẩn</h1>`, html: consultThread("docA")};
+  },
+  plan(){
+    const c = C();
+    if (c.stage===7 && !(c.fu && c.fu.done)) return docA.followup();
+    if (c.plan && !S.replan) return {back:"record", bar:`<small>Trần Thị Mai · ${c.id}</small><h1>Kế hoạch điều trị</h1>`, html:`
+      ${c.plans.slice().reverse().map((p,n) => `<div class="card" ${n?'style="opacity:.6"':""}><div class="row"><h3>Phiên bản ${p.ver}</h3><span class="pill ${n?"p-mute":"p-ok"}">${n?"Đã thay thế":"Đang áp dụng"}</span></div>
+        <p>${esc(p.reg)}</p>${p.change?`<p class="muted" style="margin-top:4px">Thay đổi: ${esc(p.change)}</p>`:""}<p class="muted" style="margin-top:4px">Thuốc tại nhà: ${esc(p.home)}</p><p class="muted">Thuốc dùng kèm: ${esc(p.conc)}</p><p class="muted">${esc(p.by)} duyệt · ${p.at}</p></div>`).join("")}`};
+    if (!c.stageSaved) return {back:"record", bar:`<small>Trần Thị Mai</small><h1>Kế hoạch điều trị</h1>`, html:`<div class="msg warn">Cần xác nhận giai đoạn TNM trước khi lên kế hoạch.</div>`};
+    const d = c.draft || (c.draft = {reg:null, home:["ondan","dexa"], warf:null, supp:null});
+    const ix = [];
+    if (d.home.includes("dexa")) ix.push(["warn","Warfarin + Dexamethasone","Corticoid có thể làm thay đổi INR. Kiểm tra INR sau 3–5 ngày."]);
+    ix.push(["danger","Warfarin + Viên nghệ (curcumin)","Tăng nguy cơ chảy máu, nhất là khi tiểu cầu giảm do hóa trị. Đề nghị tạm ngưng viên nghệ."]);
+    const ready = d.reg!==null && d.warf && d.supp;
+    return {back:"record", bar:`<small>Trần Thị Mai · giai đoạn ${c.stageSaved.st}${c.consult&&c.consult.final?" · đã hội chẩn":""}</small><h1>Lên kế hoạch</h1>`, html:`
+      ${c.consult && c.consult.final ? `<div class="msg info"><b>Kết luận hội chẩn:</b> ${esc(c.consult.final)}</div>` : ""}
+      <div class="card"><div class="fld"><div class="lab">Phác đồ</div><div class="seg" style="flex-direction:column">${REGIMENS.map((r,i) => `<button data-a="reg" data-v="${i}" id="reg-${i}" aria-pressed="${d.reg===i}" style="text-align:left">${r}</button>`).join("")}</div></div>
+        <div class="fld"><div class="lab">Thuốc mang về nhà</div><div class="chips">${Object.entries(HOME).map(([k,h]) => `<button class="chip" data-a="home" data-v="${k}" id="home-${k}" aria-pressed="${d.home.includes(k)}">${h[0]}</button>`).join("")}</div></div></div>
+      <div class="sec">Rà soát thuốc dùng kèm (người bệnh tự khai)</div>
+      <div class="card">
+        <div class="fld"><div class="lab">Warfarin 2 mg · rung nhĩ</div><div class="seg">${["Tiếp tục, theo dõi INR","Chuyển tim mạch chỉnh"].map((o,n) => `<button data-a="conc" data-v="warf|${o}" id="warf-${n}" aria-pressed="${d.warf===o}">${o}</button>`).join("")}</div></div>
+        <div class="fld"><div class="lab">Viên nghệ curcumin</div><div class="seg">${["Tạm ngưng","Tiếp tục"].map((o,n) => `<button data-a="conc" data-v="supp|${o}" id="supp-${n}" aria-pressed="${d.supp===o}">${o}</button>`).join("")}</div></div>
+      </div>
+      ${ix.map(([l,h,t]) => `<div class="msg ${l}"><b>${l==="danger"?"Nghiêm trọng":"Thận trọng"} · ${h}</b><br>${t}</div>`).join("")}
+      ${B("approve","","Duyệt kế hoạch, sinh lịch cho người bệnh","btn block","approvePlan", ready?"":"disabled")}
+      <p class="note">Đơn thuốc mô phỏng. Dữ liệu tương tác là mẫu minh họa.</p>`};
+  },
+  followup(){
+    const c = C(), ad = adherence(), al = c.alerts, s = doseStats();
+    const fu = c.fu || (c.fu = {opt:null});
+    const flagged = c.doses.filter(d => doseDue(d) && (d.st==="miss" || d.st==="wait"));
+    return {back:"record", bar:`<small>Ngày 21 · trước chu kỳ 2</small><h1>Tái khám</h1>`, html:`
+      <div class="sec">Tóm tắt từ lần khám trước · đơn v1</div>
+      <div class="result ${ad>=90?"ok":"warn"}"><div class="num">${ad??"–"}<small>%</small></div><div class="txt">Tỷ lệ uống đúng lịch, tính từ ${s.ok+s.miss+s.wait} liều đến hạn (không tính liều tạm ngưng).</div></div>
+      <div class="grid2"><div class="kv"><span>Đã uống</span><b>${s.ok}</b></div><div class="kv"><span>Người bệnh báo quên</span><b>${s.miss}</b></div><div class="kv"><span>Chưa xác nhận</span><b>${s.wait}</b></div><div class="kv"><span>Tạm ngưng theo chỉ định</span><b>${s.hold}</b></div></div>
+      ${flagged.length ? `<div class="card"><h3>Liều cần chú ý</h3>${flagged.map(d => `<p class="muted">Ngày ${d.day} · ${d.t} · ${esc(d.n)} · <b style="color:${d.st==="miss"?"var(--warn)":"var(--muted)"}">${d.st==="miss"?"Báo quên":"Chưa xác nhận"}</b></p>`).join("")}</div>` : ""}
+      <div class="card"><h3>Triệu chứng tự ghi</h3>${c.symlog.length?c.symlog.map(s=>`<p class="muted">${s.at} · ${esc(s.s)}</p>`).join(""):`<p class="muted">Không ghi nhận.</p>`}</div>
+      <div class="card"><h3>Cảnh báo</h3>${al.length?al.map(a => `<p><b>${a.at}</b> · ${esc(a.sym.join(", "))}, ${a.temp}°C</p><p class="muted">Xử lý: ${esc(a.order||"chưa ghi")}</p>`).join(""):`<p class="muted">Không có.</p>`}</div>
+      <div class="card"><h3>Xét nghiệm từ lịch</h3><p>INR ngày 5: <b>2,6</b> <span class="pill p-ok">Trong mục tiêu</span></p><p>Công thức máu ngày 18: bạch cầu 4,2 G/L, BCTT <b>2,1 G/L</b>, tiểu cầu 210 G/L</p>
+        <p>Cấy máu ngày 9: âm tính</p></div>
+      ${c.consult&&c.consult.final?`<div class="card"><h3>Quyết định hội chẩn</h3><p class="muted">${esc(c.consult.final)}</p></div>`:""}
+      <div class="sec">Cập nhật kế hoạch chu kỳ 2</div>
+      <div class="card"><div class="seg" style="flex-direction:column">${["Tiếp tục AC chu kỳ 2, thêm G-CSF dự phòng (đã có đợt sốt giảm bạch cầu)","Giữ nguyên, không thay đổi","Hoãn 1 tuần, đánh giá lại công thức máu"].map((o,n) => `<button data-a="fuopt" data-v="${o}" id="fu-${n}" aria-pressed="${fu.opt===o}" style="text-align:left">${o}</button>`).join("")}</div></div>
+      ${B("approveFU","","Duyệt phiên bản 2, giao việc tiếp theo","btn block","approveFU", fu.opt?"":"disabled")}`};
+  },
+  tools(){ return toolsView(); }
+};
+function consultQ(){ const c = C(); const st = c.stageSaved ? `${c.tnm.T}${c.tnm.N}${c.tnm.M} (giai đoạn ${c.stageSaved.st})` : "chưa xác định giai đoạn"; return `Ca ung thư vú trái ${st}, ER 90%, HER2 âm tính, mẹ ung thư buồng trứng, đang dùng Warfarin. Nhờ chị cho ý kiến: hóa trị tân bổ trợ trước hay phẫu thuật trước?`; }
+function consultThread(role){
+  const c = C(), k = c.consult;
+  const flow = ["Chờ BS B nhận","Đang xem","Yêu cầu thêm kết quả","Đã phản hồi","Đã chốt"];
+  let html = `<div class="card"><div class="row"><h3>Trạng thái</h3><span class="pill ${k.status==="Đã chốt"?"p-ok":k.status==="Yêu cầu thêm kết quả"?"p-warn":"p-info"}">${k.status}</span></div><div class="steps4" style="flex-wrap:wrap">${flow.map(s => `<span class="${s===k.status?"on":""}">${s}</span>`).join("")}</div></div>`;
+  html += k.msgs.map(m => `<div class="bubble ${m.who===WHO[role]?"me":""}"><b>${esc(m.who)} · ${m.at}</b>${esc(m.text)}</div>`).join("");
+  if (role==="docB"){
+    html += `<div class="sec">Phần hồ sơ được chia sẻ</div><div class="card">${k.share.map(s => `<div class="fld"><div class="lab">${s}</div><div>${esc(sharedPart(s))}</div></div>`).join("")}
+      <p class="muted" style="margin-top:6px">Không được chia sẻ: ${["Tóm tắt bệnh sử","Hình ảnh","Giải phẫu bệnh, HMMD","Giai đoạn TNM","Thuốc đang dùng","Tiền căn gia đình"].filter(s=>!k.share.includes(s)).join(", ")||"không có"}</p></div>`;
+    if (k.status==="Chờ BS B nhận") html += B("bAccept","","Nhận hội chẩn","btn block","bAccept");
+    else if (k.status==="Đang xem" && !k.asked) html += `<div class="grid2">${B("bNeed","","Yêu cầu thêm MRI vú","btn ghost","bNeed")}${B("bReply","","Gửi ý kiến","btn","bReply")}</div>`;
+    else if (k.status==="Đang xem") html += B("bReply","","Gửi ý kiến","btn block","bReply");
+  } else {
+    if (k.status==="Yêu cầu thêm kết quả") html += T("mri").st<2 ? `<div class="msg warn">BS B cần: ${esc(k.need)}</div>${B("test","mri",T("mri").st===0?"Chỉ định MRI vú":"Nhập kết quả MRI","btn block","t-mri2")}` : B("sendMore","","Gửi bổ sung kết quả MRI cho BS B","btn block","sendMore");
+    if (k.status==="Đã phản hồi") html += `<div class="card"><h3>Chốt kế hoạch và ghi lý do</h3><div class="chips">${["Thống nhất với BS B: hóa trị tân bổ trợ AC-T, mục tiêu thu nhỏ u và hạch, tăng khả năng phẫu thuật bảo tồn","Phẫu thuật trước do người bệnh mong muốn"].map((o,n) => B("finalize",o,o,"chip","fin-"+n)).join("")}</div></div>`;
+  }
+  return html;
+}
+function sharedPart(s){
+  const c = C();
+  return {"Tóm tắt bệnh sử":`${c.intake.reason}, ${c.intake.dur}, ${c.intake.course.toLowerCase()}.`, "Hình ảnh":c.tests.filter(t=>t.g==="Hình ảnh"&&t.st>=2).map(t=>t.n+": "+t.res).join(" · ")||"Chưa có",
+    "Giải phẫu bệnh, HMMD":c.tests.filter(t=>t.g==="Giải phẫu bệnh"&&t.st>=2).map(t=>t.res).join(" · ")||"Chưa có", "Giai đoạn TNM":c.stageSaved?`${c.tnm.T}${c.tnm.N}${c.tnm.M}, giai đoạn ${c.stageSaved.st}, ECOG ${c.ecog??"–"}`:"Chưa xác nhận",
+    "Thuốc đang dùng":`${c.intake.meds}; ${c.intake.supp}`, "Tiền căn gia đình":fv("fam")}[s];
+}
+
+/* ---------- BÁC SĨ B ---------- */
+const docB = {
+  inbox(){
+    const k = C().consult;
+    return {bar:`<small>BS B · Trần Lan Anh · Ngoại vú</small><h1>Hội chẩn</h1>`, html: k ? `<div class="list"><button class="li" data-a="go" data-v="thread" id="b-open"><span class="av">Mai</span><span class="grow"><b>Trần Thị Mai · từ BS A</b><span class="muted">${esc(consultQ()).slice(0,70)}…</span></span><span class="pill ${k.status==="Chờ BS B nhận"?"p-warn":"p-info"}">${k.status}</span></button></div>` : `<div class="msg info">Chưa có yêu cầu hội chẩn.</div>`};
+  },
+  thread(){ return {back:"inbox", bar:`<small>Từ BS A · Nguyễn Minh Khoa</small><h1>Trần Thị Mai</h1>`, html: C().consult ? consultThread("docB") : ""}; }
+};
+
+/* ---------- Công cụ lâm sàng ---------- */
+const PT = {h:156, w:52, age:48, scr:68, sex:"F"};
+const bsa = (h,w) => Math.sqrt(h*w/3600);
+const crcl = (age,w,scr,sex) => ((140-age)*w)/(72*(scr/88.4))*(sex==="F"?0.85:1);
+const fmt = (n,d=0) => Number(n).toLocaleString("vi-VN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const CALCS = {bsa:["Diện tích da (BSA)","Công thức Mosteller"], crcl:["Độ thanh thải creatinin","Cockcroft-Gault"], calvert:["Liều Carboplatin","Công thức Calvert theo AUC"], mascc:["Thang điểm MASCC","Nguy cơ sốt giảm bạch cầu"], ecog:["ECOG ↔ Karnofsky","Đánh giá thể trạng"]};
+function calcInit(){ S.C = {...PT, auc:5, ecog:1, mascc:{burden:3, hypo:5, copd:4, solid:4, dehyd:3, out:3, age:2}}; }
+calcInit();
+const segC = (key,opts,cur) => `<div class="seg">${opts.map(o => `<button data-a="cseg" data-v="${key}|${o[0]}" aria-pressed="${String(cur)===String(o[0])}">${o[1]}${o[2]!==undefined?`<span class="pts">${o[2]}</span>`:""}</button>`).join("")}</div>`;
+const numC = (k,l,u) => `<div class="fld"><div class="lab">${l}</div><div class="unit"><input type="number" data-cn="${k}" value="${S.C[k]}"><em>${u}</em></div></div>`;
+const CV = {
+  bsa(){ const x=S.C, b=bsa(x.h,x.w); return [numC("h","Chiều cao","cm")+numC("w","Cân nặng","kg"), `<div class="result"><div class="num">${fmt(b,2)}<small>m²</small></div><div class="txt">Dùng tính liều hóa trị theo m².</div></div>`, "BSA = √(chiều cao [cm] × cân nặng [kg] / 3600)"]; },
+  crcl(){ const x=S.C, v=crcl(x.age,x.w,x.scr,x.sex), cl=v>=60?"ok":v>=30?"warn":"danger"; return [numC("age","Tuổi","năm")+`<div class="fld"><div class="lab">Giới</div>${segC("sex",[["M","Nam"],["F","Nữ"]],x.sex)}</div>`+numC("w","Cân nặng","kg")+numC("scr","Creatinin","µmol/L"), `<div class="result ${cl}"><div class="num">${fmt(v)}<small>mL/phút</small></div><div class="txt">${v>=60?"Bình thường hoặc giảm nhẹ.":v>=30?"Giảm trung bình: chỉnh liều thuốc thải qua thận.":"Giảm nặng."}</div></div>`, "CrCl = [(140 − tuổi) × cân nặng] / (72 × creatinin mg/dL) × 0,85 nếu nữ · mg/dL = µmol/L ÷ 88,4"]; },
+  calvert(){ const x=S.C, g=Math.min(crcl(x.age,x.w,x.scr,x.sex),125); return [`<div class="fld"><div class="lab">AUC mục tiêu</div>${segC("auc",[[2,"2"],[4,"4"],[5,"5"],[6,"6"]],x.auc)}</div>`+numC("age","Tuổi","năm")+numC("w","Cân nặng","kg")+numC("scr","Creatinin","µmol/L"), `<div class="result"><div class="num">${fmt(Math.round(x.auc*(g+25)/10)*10)}<small>mg</small></div><div class="txt">GFR ước tính ${fmt(g)} mL/phút.</div></div>`, "Liều = AUC × (GFR + 25); GFR theo Cockcroft-Gault, tối đa 125"]; },
+  mascc(){ const m=S.C.mascc, s=Object.values(m).reduce((a,b)=>a+b,0);
+    const it=[["burden","Mức độ triệu chứng",[[5,"Không/nhẹ","+5"],[3,"Trung bình","+3"],[0,"Nặng","0"]]],["hypo","HA tâm thu > 90 mmHg",[[5,"Có","+5"],[0,"Không","0"]]],["copd","Không có COPD",[[4,"Đúng","+4"],[0,"Có","0"]]],["solid","U đặc / chưa nhiễm nấm",[[4,"Đúng","+4"],[0,"Không","0"]]],["dehyd","Không mất nước cần truyền",[[3,"Đúng","+3"],[0,"Có","0"]]],["out","Ngoại trú khi sốt",[[3,"Ngoại trú","+3"],[0,"Nội trú","0"]]],["age","Tuổi < 60",[[2,"Đúng","+2"],[0,"≥ 60","0"]]]];
+    return [it.map(([k,l,o]) => `<div class="fld"><div class="lab">${l}</div>${segC("m-"+k,o,m[k])}</div>`).join(""), `<div class="result ${s>=21?"ok":"danger"}"><div class="num">${s}<small>điểm</small></div><div class="txt">${s>=21?"Nguy cơ thấp (≥ 21).":"Nguy cơ cao (< 21): nhập viện, kháng sinh tĩnh mạch."}</div></div>`, "Tối đa 26 điểm. ≥ 21: nguy cơ biến chứng thấp."]; },
+  ecog(){ const e=ECOG[S.C.ecog]; return [`<div class="seg" style="flex-direction:column">${ECOG.map((x,i) => `<button data-a="cseg" data-v="ecog|${i}" aria-pressed="${i===S.C.ecog}" style="text-align:left"><b>${x[0]}</b> · ${x[1]}</button>`).join("")}</div>`, `<div class="result"><div class="num">KPS ${e[2]}</div><div class="txt">Quy đổi ước lượng.</div></div>`, "ECOG 0 ≈ KPS 90–100 · 1 ≈ 70–80 · 2 ≈ 50–60 · 3 ≈ 30–40 · 4 ≈ 10–20"]; }
+};
+function calcSummary(k){
+  const x = S.C, sx = x.sex==="F"?"nữ":"nam";
+  if (k==="bsa") return [`cao ${x.h} cm, nặng ${x.w} kg`, `${fmt(bsa(x.h,x.w),2)} m²`];
+  if (k==="crcl") return [`${x.age} tuổi, ${sx}, ${x.w} kg, creatinin ${x.scr} µmol/L`, `${fmt(crcl(x.age,x.w,x.scr,x.sex))} mL/phút`];
+  if (k==="calvert"){ const g = Math.min(crcl(x.age,x.w,x.scr,x.sex),125); return [`AUC ${x.auc}, ${x.age} tuổi, ${x.w} kg, creatinin ${x.scr} µmol/L`, `${fmt(Math.round(x.auc*(g+25)/10)*10)} mg`]; }
+  if (k==="mascc"){ const m = x.mascc, s = Object.values(m).reduce((a,b)=>a+b,0); return [`triệu chứng ${m.burden}, HA ${m.hypo}, COPD ${m.copd}, u đặc ${m.solid}, mất nước ${m.dehyd}, ngoại trú ${m.out}, tuổi ${m.age}`, `${s} điểm · ${s>=21?"nguy cơ thấp":"nguy cơ cao"}`]; }
+  return [`ECOG ${x.ecog}`, `KPS ${ECOG[x.ecog][2]}`];
+}
+function toolsView(){
+  if (S.calc){ const [q,r,f] = CV[S.calc](); return {back:"tools-list", bar:`<small>${CALCS[S.calc][1]}</small><h1>${CALCS[S.calc][0]}</h1>`, html:`<div class="msg ok" style="padding:8px 12px">Đã điền sẵn từ hồ sơ Trần Thị Mai</div><div class="card">${q}</div>${r}<div class="formula">${f}</div>${C().submitted?B("saveCalc","","Lưu kết quả và dữ liệu đầu vào vào hồ sơ","btn block dark","saveCalc"):""}`}; }
+  return {bar:`<small>Điền sẵn dữ liệu người bệnh đang mở</small><h1>Công cụ lâm sàng</h1>`, html:`<div class="list">${Object.entries(CALCS).map(([k,c]) => `<button class="li" data-a="calc" data-v="${k}" id="calc-${k}"><span class="av">${ic("calc")}</span><span class="grow"><b>${c[0]}</b><span class="muted">${c[1]}</span></span>${ic("chev")}</button>`).join("")}</div>`};
+}
+
+/* ---------- Điều hướng ---------- */
+const NAVS = {
+  patient:[["home","home","Hôm nay"],["intake","file","Hồ sơ"],["care","book","Hướng dẫn"],["shop","bag","Cửa hàng"]],
+  nurse:[["queue","list","Hàng đợi"],["case","file","Ca bệnh"],["alerts","bell","Cảnh báo"],["tasks","cal","Việc cần làm"]],
+  docA:[["list","users","Lượt khám"],["record","file","Hồ sơ"],["consult","chat","Hội chẩn"],["plan","pill","Kế hoạch"],["tools","calc","Công cụ"]],
+  docB:[["inbox","chat","Hội chẩn"],["tools","calc","Công cụ"]]
+};
+const VIEWS = {patient, nurse, docA, docB};
+VIEWS.docB.tools = toolsView;
+function badges(role){
+  const c = C(), a = openAlert(), b = {};
+  if (role==="nurse"){ if (a && !a.ack) b.alerts = 1; const t = c.tasks.filter(x=>!x.done).length + c.qsPatient.filter(q=>!q.r).length; if (t) b.tasks = t; if (c.submitted && !c.summary) b.queue = 1; }
+  if (role==="docA"){ let n = (a && !a.order) ? 1 : 0; if (c.consult && ["Đã phản hồi","Yêu cầu thêm kết quả"].includes(c.consult.status)) n++; if (c.summary && !c.aOpened) n++; if (n) b.list = n; }
+  if (role==="docB"){ if (c.consult && ["Chờ BS B nhận"].includes(c.consult.status) || (c.consult && c.consult.status==="Đang xem" && c.consult.more && !c.consult.seenMore)) b.inbox = 1; }
+  if (role==="patient"){ const n = c.qs.filter(q=>!q.a).length + (a && a.order && !a.seenP ? 1 : 0); if (n) b.home = n; const cn = c.care.filter(x=>!x.seen).length; if (cn) b.care = cn; }
+  return b;
+}
+let lastView = "";
+function render(resetScroll){
+  const role = S.role, view = S.view[role];
+  const fn = VIEWS[role][view] || VIEWS[role][NAVS[role][0][0]];
+  const st = $("#screen").scrollTop, key = role+view+(S.calc||"");
+  const v = fn();
+  document.querySelectorAll(".roles button").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.v===role); b.querySelector(".dot")?.remove();
+    if (b.dataset.v!==role && Object.keys(badges(b.dataset.v)).length) b.insertAdjacentHTML("beforeend",'<span class="dot"></span>');
+  });
+  $("#appbar").innerHTML = (v.back ? `<button class="back" data-a="go" data-v="${v.back}" aria-label="Quay lại">${ic("back")}</button>` : "") + `<div class="t">${v.bar}</div>`;
+  $("#screen").innerHTML = v.html;
+  const bd = badges(role);
+  $("#nav").innerHTML = NAVS[role].map(([k,i,l]) => `<button data-a="go" data-v="${k}" id="nav-${k}" ${k===view?'aria-current="page"':""}>${ic(i)}${l}${bd[k]?`<span class="badge">${bd[k]}</span>`:""}</button>`).join("");
+  $("#screen").scrollTop = (resetScroll || key!==lastView) ? 0 : st; lastView = key;
+  if (role==="patient" && view==="care") C().care.forEach(x => x.seen = true);
+  if (role==="patient" && view==="home"){ const a = openAlert(); if (a && a.order) a.seenP = true; }
+  $("#clock").textContent = `N${S.t.d} · ${clock()}`;
+  $("#flow").innerHTML = STAGES.map((s,i) => `<li class="${i+1<C().stage?"d":i+1===C().stage?"c":""}">${s}</li>`).join("");
+  $("#caseid").textContent = C().id ? "· " + C().id : "";
+  $("#log").innerHTML = C().tl.length ? C().tl.slice().reverse().map((e,i) => `<li class="${i<2?"new":""}"><time>${e.at}</time><b>${esc(e.who)}:</b> ${esc(e.text)}</li>`).join("") : `<li class="muted">Chưa có hoạt động.</li>`;
+}
+
+/* ---------- Hành động ---------- */
+const A = {
+  role:v => { S.role = v; render(true); },
+  go:v => { if (v==="tools-list"){ S.calc=null; v="tools"; } if (v==="tools") S.calc=null; if (v==="sos") S.sos=null; S.view[S.role] = v; render(true); },
+  "in-seg":v => { const [k,o] = v.split("|"); C().intake[k] = o; render(); },
+  "in-multi":v => { const [k,o] = v.split("|"), arr = C().intake[k]; const i = arr.indexOf(o); i<0 ? arr.push(o) : arr.splice(i,1);
+    if (o==="Không có"||o==="Không rõ") C().intake[k] = i<0 ? [o] : []; else C().intake[k] = C().intake[k].filter(x => x!=="Không có" && x!=="Không rõ"); render(); },
+  submit:() => { const c = C(); c.submitted = true; c.id = "MD-24031"; log("patient","Gửi bản khai trước lần khám đầu"); log("sys","Tạo mã hồ sơ MD-24031, đưa vào hàng đợi điều dưỡng"); S.view.patient="home"; render(true); toast("Đã gửi. Mã hồ sơ của bạn: MD-24031"); },
+  verify:k => { C().ver[k] = "ĐD. Thu Hà"; log("nurse",`Xác minh: ${FIELDS.find(f=>f[0]===k)[1].toLowerCase()}`); render(); },
+  verifyAll:() => { FIELDS.forEach(([k]) => C().ver[k] = "ĐD. Thu Hà"); log("nurse","Xác minh toàn bộ bản khai sau khi hỏi lại người bệnh"); setStage(2); render(); },
+  fileok:f => { C().filesOk[f] = true; log("nurse",`Kiểm tra tài liệu: ${f}`); render(); },
+  nq:q => { const o = NQ.find(x=>x[0]===q)[1]; C().qs.push({q, o, a:null, at:stamp()}); log("nurse",`Hỏi bổ sung: ${q}`); setStage(2); render(); toast("Đã gửi câu hỏi đến ứng dụng người bệnh."); },
+  answer:v => { const [i,o] = v.split("|"); C().qs[+i].a = o; log("patient",`Trả lời: ${C().qs[+i].q} → ${o}`); render(); },
+  summary:() => { const c = C(); c.summary = true; log("nurse","Gửi bản tóm tắt và danh sách mục còn thiếu cho BS A"); setStage(3); render(); toast("BS A đã nhận bản tóm tắt."); },
+  test:k => { const t = T(k); const lab = ["Chỉ định","Có kết quả","Đã xem"][t.st]; t.st = Math.min(3, t.st+1);
+    log(t.st===2?"sys":"docA", t.st===1?`Chỉ định ${t.n}`:t.st===2?`Có kết quả ${t.n}`:`Đã xem ${t.n}`); render(); },
+  ai:v => { const [id,s] = v.split("|"), c = C(); c.ai[id] = s; const x = aiList().find(a=>a.id===id);
+    if (s==="ok"){ if (id==="ihc"){ if (T("ihc").st<1) T("ihc").st=1; } if (id==="brca"){ T("brca").st=1; } if (id==="ct"){ T("ct").st=1; } }
+    log("docA", s==="ok" ? `Chấp nhận gợi ý AI: ${x.act}` : `Bỏ qua gợi ý AI: ${x.t.split(":")[0]}`); render(); },
+  ecog:v => { C().ecog = +v; log("docA",`Ghi nhận ECOG ${v}`); render(); },
+  tnm:v => { const [k,o] = v.split("|"); C().tnm[k] = o; render(); },
+  saveStage:v => { const c = C(); c.stageSaved = {st:v, at:stamp()}; log("docA",`Xác nhận giai đoạn ${c.tnm.T}${c.tnm.N}${c.tnm.M} · ${v}`); render(); },
+  share:v => { const s = S.cdraft.share, i = s.indexOf(v); i<0 ? s.push(v) : s.splice(i,1); render(); },
+  sendConsult:() => { const c = C(); c.consult = {status:"Chờ BS B nhận", share:[...S.cdraft.share], msgs:[{who:WHO.docA, text:consultQ(), at:stamp()}]}; log("docA",`Gửi hội chẩn cho BS B, chia sẻ: ${c.consult.share.join(", ")}`); setStage(4); render(); toast("Đã gửi hội chẩn."); },
+  bAccept:() => { const k = C().consult; k.status = "Đang xem"; log("docB","Nhận hội chẩn, đang xem hồ sơ được chia sẻ"); render(); },
+  bNeed:() => { const k = C().consult; k.status = "Yêu cầu thêm kết quả"; k.asked = true; k.need = "MRI vú hai bên để đánh giá kích thước u và vú đối bên"; k.msgs.push({who:WHO.docB, text:"Cần thêm MRI vú hai bên trước khi cho ý kiến.", at:stamp()}); T("mri").st = Math.max(T("mri").st,0); log("docB","Yêu cầu thêm kết quả: MRI vú hai bên"); render(); },
+  sendMore:() => { const k = C().consult; k.status = "Đang xem"; k.more = true; if (!k.share.includes("Hình ảnh")) k.share.push("Hình ảnh"); k.msgs.push({who:WHO.docA, text:"Đã bổ sung MRI: " + T("mri").res, at:stamp()}); log("docA","Gửi bổ sung kết quả MRI cho BS B"); render(); },
+  bReply:() => { const k = C().consult; k.status = "Đã phản hồi"; k.seenMore = true; k.msgs.push({who:WHO.docB, text:"Đồng ý hóa trị tân bổ trợ AC-T. Đánh giá lại bằng MRI sau 4 chu kỳ AC để chọn bảo tồn hay đoạn nhũ. Nên làm BRCA trước phẫu thuật.", at:stamp()}); log("docB","Gửi ý kiến hội chẩn"); render(); },
+  finalize:v => { const k = C().consult; k.status = "Đã chốt"; k.final = v; k.msgs.push({who:WHO.docA, text:"Chốt: " + v, at:stamp()}); log("docA",`Chốt kế hoạch sau hội chẩn. Lý do: ${v}`); render(); },
+  reg:v => { C().draft.reg = +v; render(); },
+  home:v => { const h = C().draft.home, i = h.indexOf(v); i<0 ? h.push(v) : h.splice(i,1); render(); },
+  conc:v => { const [k,o] = v.split("|"); C().draft[k] = o; render(); },
+  approve:() => {
+    const c = C(), d = c.draft;
+    const plan = {ver:1, reg:REGIMENS[d.reg], home:d.home.map(k=>HOME[k][0]).join(", "), conc:`Warfarin: ${d.warf.toLowerCase()}; viên nghệ: ${d.supp.toLowerCase()}`, by:WHO.docA, at:stamp()};
+    c.plans.push(plan); c.plan = plan; S.replan = false;
+    log("docA","Duyệt kế hoạch phiên bản 1 sau khi rà soát thuốc dùng kèm");
+    log("sys","Sinh lịch thuốc, xét nghiệm, tái khám cho người bệnh; giao việc chăm sóc cho điều dưỡng");
+    jump(2, 20*60+10);
+    c.doses = [];
+    genDoses(1, 2, 21, d.home, d.supp==="Tạm ngưng");
+    c.sched = [[5,"Xét nghiệm INR"],[18,"Công thức máu trước chu kỳ 2"],[21,"Tái khám, truyền AC chu kỳ 2"]];
+    c.tasks.push({t:CARE[0][0], from:"Kế hoạch v1", i:0},{t:CARE[1][0], from:"Kế hoạch v1", i:1});
+    setStage(5); render(true); toast("Đã duyệt. Lịch đã gửi đến người bệnh và điều dưỡng.");
+  },
+  dotask:i => { const c = C(), t = c.tasks[+i]; t.done = true; t.at = stamp(); c.care.unshift({t:CARE[t.i][0], b:CARE[t.i][1], by:WHO.nurse, at:stamp(), seen:false}); log("nurse",`Gửi hướng dẫn: ${t.t}`); render(); toast("Đã gửi đến ứng dụng người bệnh."); },
+  dose:v => { const [i,s] = v.split("|"), d = C().doses[+i]; d.st = s; d.at = stamp(); log("patient", s==="ok" ? `Xác nhận đã uống ${d.n} · ngày ${d.day} ${d.t} · đơn v${d.ver}` : `Báo quên ${d.n} · ngày ${d.day} ${d.t} · đơn v${d.ver}`); render(); },
+  sym:v => { C().symlog.push({s:v, at:stamp()}); log("patient",`Ghi triệu chứng: ${v}`); render(); },
+  pask:v => { C().qsPatient.push({q:v, at:stamp()}); log("patient",`Gửi câu hỏi: ${v}`); render(); toast("Đã gửi câu hỏi cho điều dưỡng."); },
+  reply:i => { const q = C().qsPatient[+i]; q.r = "Được, nhưng nên uống nước cam tươi đã rửa sạch, không uống nước ép để lâu. Tránh bưởi vì tương tác với một số thuốc."; log("nurse","Trả lời câu hỏi của người bệnh"); render(); },
+  "sos-sym":v => { const s = S.sos.sym, i = s.indexOf(v); i<0 ? s.push(v) : s.splice(i,1); render(); },
+  "sos-onset":v => { S.sos.onset = v; render(); },
+  sendSos:() => { const c = C(); const sec = $("#temp")?.value || "38.7"; simulateDays(S.t.d, 9); if (S.t.d < 9) simulateDays(S.t.d, S.t.d+1); jump(9, 21*60+5);
+    const a = {sym:[...S.sos.sym], onset:S.sos.onset, temp:sec, at:stamp(), hist:[], status:"Mới"}; alertStep(a,"Mới","patient"); c.alerts.push(a);
+    log("patient",`Báo khẩn: ${a.sym.join(", ")}, ${a.temp}°C`); log("sys","Gửi đồng thời đến ĐD. Phạm Thu Hà và BS A"); setStage(6); S.sos=null; S.view.patient="home"; render(true); toast("Đã gửi đến điều dưỡng và BS A cùng lúc."); },
+  ack:() => { const a = openAlert(); tick(2); a.ack = WHO.nurse; alertStep(a,"Đã tiếp nhận","nurse"); log("nurse","Tiếp nhận cảnh báo, nhận phụ trách"); render(); },
+  ackA:() => { const a = openAlert(); a.ack = WHO.docA; alertStep(a,"Đã tiếp nhận","docA"); log("docA","Tiếp nhận cảnh báo, nhận phụ trách"); render(); },
+  prep:() => { const a = openAlert(); a.prep = "Ngày 9 sau truyền AC chu kỳ 1 (thời điểm bạch cầu thấp nhất). Chưa có công thức máu sau truyền. Đang dùng Warfarin, INR ngày 5: 2,6. Đã gọi lại: tỉnh, ăn uống được, không khó thở."; log("nurse","Gọi lại người bệnh, chuẩn bị thông tin cho bác sĩ"); render(); },
+  nguide:() => { const a = openAlert(); a.guide = stamp(); C().care.unshift({t:"Trong lúc chờ bác sĩ", b:"Uống nhiều nước, nằm nghỉ, chuẩn bị sổ khám và đơn thuốc. Không tự uống kháng sinh. Nếu lơ mơ, khó thở: gọi 115.", by:WHO.nurse, at:stamp(), seen:false}); log("nurse","Gửi hướng dẫn cho người bệnh (thao tác riêng, không thay cho hướng xử lý của bác sĩ)"); render(); },
+  order:i => { const a = openAlert(); tick(4); a.order = DOC_ORDERS[+i]; alertStep(a,"Có hướng xử lý","docA"); log("docA",`Ghi hướng xử lý: ${a.order}`); render(); toast("Người bệnh đã nhận chỉ định."); },
+  closeAlert:() => { const a = openAlert(); tick(150); a.closed = true; alertStep(a,"Đã đóng","docA"); log("docA","Đóng cảnh báo: người bệnh đã nhập cấp cứu, sốt giảm bạch cầu, đáp ứng kháng sinh"); render(); },
+  calc:v => { S.calc = v; calcInit(); if (S.role!=="docA" && S.role!=="docB") S.role="docA"; S.view[S.role]="tools"; render(true); },
+  saveCalc:() => { const [inp,res] = calcSummary(S.calc); C().calcs.push({name:CALCS[S.calc][0], inp, res, at:stamp(), by:WHO[S.role]}); log(S.role,`Lưu kết quả ${CALCS[S.calc][0]}: ${res} (đầu vào: ${inp})`); render(); toast("Đã lưu kết quả và dữ liệu đầu vào vào hồ sơ."); },
+  cseg:v => { const [k,o] = v.split("|"), val = isNaN(+o) ? o : +o; if (k.startsWith("m-")) S.C.mascc[k.slice(2)] = val; else S.C[k] = val; render(); },
+  fuopt:v => { C().fu.opt = v; render(); },
+  approveFU:() => { const c = C(), opt = c.fu.opt; const plan = {ver:2, reg:c.plan.reg, change:opt, home:c.plan.home + (opt.includes("G-CSF")?", Pegfilgrastim 6 mg tiêm dưới da ngày 2":""), conc:c.plan.conc, by:WHO.docA, at:stamp()};
+    c.plans.push(plan); c.plan = plan; c.fu.done = true;
+    log("docA",`Duyệt kế hoạch phiên bản 2: ${opt}`); log("sys","Lịch chu kỳ 2 gửi người bệnh; việc chăm sóc gửi điều dưỡng; phiên bản 1 được lưu trong lịch sử");
+    c.sched = [[22,"Tiêm Pegfilgrastim tại phòng khám"],[39,"Công thức máu trước chu kỳ 3"],[42,"Tái khám, AC chu kỳ 3"]];
+    // Giữ nguyên lịch sử các liều đã qua; chỉ thay các liều tương lai bằng đơn v2
+    c.doses = c.doses.filter(d => doseDue(d));
+    genDoses(2, 22, 42, ["ondan","dexa"], true);
+    c.tasks.push({t:CARE[2][0], from:"Kế hoạch v2", i:2});
+    S.view.docA = "plan"; render(true); toast("Đã duyệt phiên bản 2."); },
+  buy:v => toast("Đã thêm vào giỏ: " + v)
+};
+const followupEnter = () => { simulateDays(S.t.d, 21); jump(21, 8*60+30); setStage(7); log("sys","Ngày 21: mở lượt tái khám, tổng hợp từng liều, triệu chứng, cảnh báo, xét nghiệm và hội chẩn"); };
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t || t.disabled) return;
+  if (t.id==="play"){ auto ? stopAuto() : startAuto(); return; }
+  if (t.id==="resetBtn"){ stopAuto(); fresh(); calcInit(); render(true); return; }
+  if (t.id==="videoBtn") return;
+  if (auto && e.isTrusted) stopAuto();
+  run(t);
+});
+function run(t){ const a = t.dataset.a; if (a && A[a]) A[a](t.dataset.v); }
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.in){ C().intake[t.dataset.in] = t.value; return; }
+  if (t.dataset.cn){ const v = +t.value; if (v>0) S.C[t.dataset.cn] = v; render(); }
+});
+
+/* ---------- Chạy demo tự động ---------- */
+const W = ms => new Promise(r => setTimeout(r, ms));
+function inScreen(el){ const sc = $("#screen"); if (!sc.contains(el)) return; const d = el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight/2 + el.offsetHeight/2; sc.scrollTo({top: sc.scrollTop + d, behavior:"smooth"}); }
+async function tap(sel, pause=900){ if (!auto) throw 0; const el = $(sel); if (!el){ console.warn("missing", sel); return; } inScreen(el); await W(450); el.classList.add("hl"); await W(350); if (!auto) throw 0; run(el); await W(pause); }
+async function view(role, v){ if (!auto) throw 0; S.role = role; if (v) S.view[role] = v; render(true); await W(900); }
+let videoMode = false, lastStage = 0;
+const STAGE_CARD = {
+  1:"Ở Phú Yên, cô Mai khai bệnh sử ngay trên điện thoại, trước khi đi 500 km vào viện",
+  2:"Điều dưỡng xác minh, hỏi thêm, chuẩn bị sẵn hồ sơ trước khi cô đến",
+  3:"Bác sĩ có ngay hồ sơ có cấu trúc, công cụ tính và gợi ý AI chỉ ra dữ liệu còn thiếu",
+  4:"Hai bác sĩ hội chẩn ngay trong ca, mọi ý kiến và quyết định được lưu lại",
+  5:"Cô về nhà với lịch thuốc trên điện thoại; từng liều được ghi nhận",
+  6:"Đêm thứ 9, cô sốt. Lần này điều dưỡng và bác sĩ biết ngay trong vài phút",
+  7:"Tái khám với bản tóm tắt tự động từ những gì đã xảy ra ở nhà"
+};
+async function stageCard(n){
+  showSlide(`<div class="kick">Chặng ${n}/7</div><h2>${STAGES[n-1]}</h2><p class="lead">${STAGE_CARD[n]}</p>`);
+  await W(3200); if (!auto) throw 0; $("#slide").hidden = true;
+}
+async function cap(stage, text){ if (!auto) throw 0; if (videoMode && stage!==lastStage){ lastStage = stage; await stageCard(stage); } $("#caption").innerHTML = `<small>Chặng ${stage}/7 · ${STAGES[stage-1]}</small>${text}`; await W(600); }
+async function scrollEl(sel){ const el = $(sel); if (el){ inScreen(el); el.classList.add("hl"); } await W(1600); }
+const SCRIPT = async () => {
+  await cap(1,"Người bệnh tự khai trước lần khám đầu, chọn “Không rõ” khi không chắc"); await view("patient","intake"); await W(1500);
+  await tap("[data-v='files|Đơn thuốc tim mạch.jpg']"); await tap("#submitIntake", 1500);
+  await cap(1,"Medus tạo mã hồ sơ, hiển thị mục nào tự khai, mục nào đã xác minh"); await view("patient","intake"); await W(1800);
+  await cap(2,"Điều dưỡng nhận ca trong hàng đợi, xem bản khai"); await view("nurse","queue"); await tap("#q-case", 1200);
+  await cap(2,"Hỏi bổ sung: câu hỏi đến ngay ứng dụng người bệnh"); await tap("#nq-0"); await tap("#nq-2", 1000);
+  await cap(2,"Người bệnh trả lời trên điện thoại"); await view("patient","home"); await tap("#ans-0-1"); await tap("#ans-0-0", 1200);
+  await cap(2,"Điều dưỡng kiểm tra tài liệu, xác minh bản khai, gửi tóm tắt cho BS A"); await view("nurse","case"); await tap("#f-0",500); await tap("#f-1",500); await tap("#verifyAll", 900); await tap("#sendSummary", 1300);
+  await cap(3,"BS A mở lượt khám: thấy ngay tóm tắt và các mục còn thiếu"); await view("docA","list"); await tap("#a-open", 2200);
+  await cap(3,"Xét nghiệm theo trạng thái: Chờ chỉ định → Đã chỉ định → Có kết quả → Đã xem"); await tap("#t-us"); await tap("#t-mammo"); await tap("#t-bx"); await tap("#t-mammo"); await tap("#t-bx"); await tap("#t-mammo"); await tap("#t-bx", 700);
+  await cap(3,"Gợi ý AI chỉ ra dữ liệu còn thiếu, kèm căn cứ; bác sĩ chấp nhận hoặc bỏ qua"); await scrollEl("#ai-ihc"); await tap("#aiok-ihc"); await tap("#aiok-brca"); await tap("#aiok-ct"); await tap("#aiok-ddi", 800);
+  await cap(3,"Kết quả về, bác sĩ đánh dấu đã xem"); await tap("#t-ihc"); await tap("#t-ihc"); await tap("#t-ct"); await tap("#t-ct",700);
+  await cap(3,"Ghi ECOG, nhập TNM, Medus tính giai đoạn; bác sĩ xác nhận rồi mới lưu"); await tap("#ecog-1"); await tap("#tnm-T2"); await tap("#tnm-N2"); await tap("#tnm-M0", 900); await tap("#saveStage", 1400);
+  await cap(4,"BS A gửi hội chẩn, chọn phần hồ sơ chia sẻ với BS B"); await tap("#toConsult", 1500); await tap("#sendConsult", 1300);
+  await cap(4,"BS B nhận việc, chỉ thấy phần được chia sẻ, yêu cầu thêm kết quả"); await view("docB","inbox"); await tap("#b-open", 1000); await tap("#bAccept", 1500); await tap("#bNeed", 1400);
+  await cap(4,"BS A chỉ định MRI, nhập kết quả, gửi bổ sung"); await view("docA","consult"); await tap("#t-mri2"); await tap("#t-mri2"); await tap("#sendMore", 1300);
+  await cap(4,"BS B gửi ý kiến; BS A chốt kế hoạch và ghi lý do"); await view("docB","thread"); await tap("#bReply", 1500); await view("docA","consult"); await tap("#fin-0", 1800);
+  await cap(5,"BS A duyệt kế hoạch sau khi rà soát thuốc người bệnh tự khai"); await view("docA","plan"); await tap("#reg-0"); await tap("#warf-0"); await tap("#supp-0", 900); await scrollEl(".msg.danger"); await tap("#approvePlan", 1600);
+  await cap(5,"Điều dưỡng gửi hướng dẫn chăm sóc và dinh dưỡng"); await view("nurse","tasks"); await tap("#task-0"); await tap("#task-0", 1000);
+  await cap(5,"Từng liều lưu theo ngày, giờ, phiên bản đơn: Đã uống, Báo quên, Chưa xác nhận, Tạm ngưng theo chỉ định"); await view("patient","home"); await tap("#dose-0"); await tap("#dose-1"); await tap("#dose-3"); await tap("#miss-4", 1400);
+  await cap(5,"Người bệnh ghi triệu chứng và gửi câu hỏi"); await tap("#btn-symlog"); await tap("#sl-0"); await tap("#sl-1", 800); await view("patient","ask"); await tap("#pq-0", 900); await view("nurse","tasks"); await tap("#rep-0", 1200);
+  await cap(6,"Ngày 9: người bệnh sốt, gửi báo khẩn"); await view("patient","home"); await tap("#sosbtn"); await tap("#sym-0"); await tap("#sym-1"); await tap("#on-1", 700); await tap("#sendSos", 1500);
+  await cap(6,"Gửi đồng thời cho điều dưỡng và BS A: cùng một cảnh báo, trạng thái Mới"); await view("docA","record"); await W(1800); await view("nurse","alerts"); await W(800);
+  await cap(6,"Điều dưỡng tiếp nhận và phụ trách: trạng thái Đã tiếp nhận, ghi người và thời điểm"); await tap("#ackBtn", 1200);
+  await cap(6,"Gọi lại, chuẩn bị thông tin cho bác sĩ; gửi hướng dẫn cho người bệnh là thao tác riêng"); await tap("#prepBtn", 1000); await tap("#nguideBtn", 1200);
+  await cap(6,"BS A thấy ai đang phụ trách, tính MASCC và lưu kết quả kèm dữ liệu đầu vào"); await view("docA","record"); await W(1500); await tap("#go-mascc", 1800); await tap("#saveCalc", 1200);
+  await cap(6,"BS A ghi hướng xử lý: trạng thái Có hướng xử lý, người bệnh nhận ngay"); await view("docA","record"); await tap("#ord-0", 1200); await view("patient","home"); await W(2200);
+  await cap(6,"Đóng cảnh báo sau khi xử lý xong"); await view("docA","record"); await tap("#closeAlert", 1500);
+  await cap(7,"Ngày 21: tóm tắt tái khám tính từ từng liều, triệu chứng, cảnh báo, xét nghiệm và hội chẩn"); followupEnter(); await view("docA","record"); await tap("#openFU", 3000); await scrollEl("#fu-0");
+  await cap(7,"Cập nhật kế hoạch chu kỳ 2, giao việc tiếp theo"); await tap("#fu-0", 900); await tap("#approveFU", 2000);
+  await cap(7,"Lịch mới hiện cho người bệnh, lịch sử các phiên bản kế hoạch được giữ lại"); await view("patient","home"); await W(2000); await view("patient","intake"); await W(2200); await view("nurse","tasks"); await W(1800);
+  $("#caption").innerHTML = `<small>Medus</small>Một hồ sơ · bốn vai trò · chăm sóc liên tục từ lần khám đầu đến tái khám`;
+};
+let auto = false;
+async function startAuto(){
+  fresh(); calcInit(); render(true);
+  auto = true; $("#play").setAttribute("aria-pressed","true"); $("#play span").textContent = "Dừng demo"; $("#caption").hidden = false;
+  try { await SCRIPT(); } catch(e){ if (e!==0) console.error(e); }
+  auto = false; $("#play").setAttribute("aria-pressed","false"); $("#play span").textContent = "Chạy demo tự động";
+}
+function stopAuto(){ if (!auto) return; auto = false; videoMode = false; $("#slide").hidden = true; $("#caption").hidden = true; $("#play").setAttribute("aria-pressed","false"); $("#play span").textContent = "Chạy demo tự động"; $("#videoBtn").setAttribute("aria-pressed","false"); $("#videoBtn span").textContent = "Chế độ video"; }
+
+/* ---------- Chế độ video: mở đầu, trình diễn, kết ---------- */
+function showSlide(html){ const s = $("#slide"); s.innerHTML = `<div class="in">${html}</div>`; s.hidden = false; }
+const INTRO = [
+  [6000, `<div class="brand">Medus</div><h2 style="font-weight:600;color:#d6e6ea">Nền tảng kết nối bác sĩ, điều dưỡng và người bệnh ung thư</h2><p class="foot">Dự án khởi nghiệp sáng tạo · Giai đoạn kiểm chứng · Lê Hoàng Đạt, Tô Anh Kiệt</p>`],
+  [7500, `<div class="kick">Câu chuyện của cô Mai</div><h2>Cô Mai, 48 tuổi, sống ở Tuy Hòa, Phú Yên.</h2><p class="lead">Một buổi sáng, cô sờ thấy một khối cứng ở ngực trái. Kết quả sinh thiết: ung thư vú.</p><p class="foot">Nhân vật và câu chuyện minh họa, dựng từ những trường hợp thường gặp khi thực hành lâm sàng.</p>`],
+  [7500, `<div class="kick">Câu chuyện của cô Mai</div><div class="big">500 km</div><h2>là quãng đường từ nhà cô đến nơi điều trị ở TP.HCM.</h2><p class="lead">Mỗi đợt hóa trị cô vào viện vài ngày. Phần còn lại, cô tự xoay xở ở nhà với một túi thuốc và một tờ hướng dẫn.</p>`],
+  [9500, `<div class="kick">Đêm thứ 5 sau hóa trị</div><h2>Cô bị tiêu chảy. Không biết có nguy hiểm không. Không biết hỏi ai.</h2><p class="lead">Chồng cô thuê xe chạy suốt đêm vào Sài Gòn. Đến nơi, bác sĩ chỉ cần chỉnh thuốc và cho uống bù nước.</p><p class="lead" style="color:#ffb4b4">Mất hai ngày công của cả nhà, vài triệu tiền xe, cho một việc có thể giải quyết từ xa.</p>`],
+  [9500, `<div class="kick">Đêm thứ 9 sau hóa trị</div><h2>Cô sốt 38,7 độ. Lần này cô nghĩ là cảm, nên ở nhà chờ.</h2><p class="lead">Nhưng đây là lúc bạch cầu thấp nhất. Sốt lúc này có thể thành nhiễm trùng huyết chỉ trong vài giờ.</p><p class="lead" style="color:#ffb4b4">Chuyện nhỏ thì đi quá xa. Chuyện nguy hiểm thì đến quá muộn.</p>`],
+  [8000, `<div class="kick">Cô Mai không phải trường hợp hiếm</div><div class="big">180.000</div><h2>người Việt Nam mắc ung thư mới mỗi năm.</h2><p class="lead">Rất nhiều người ở tỉnh xa, điều trị kéo dài nhiều tháng, và phần lớn thời gian đó họ ở nhà.</p><p class="foot">Nguồn: GLOBOCAN 2022</p>`],
+  [9500, `<div class="kick">Vấn đề thật sự</div><h2>Không phải thiếu bác sĩ giỏi. Mà là khoảng trống giữa hai lần khám.</h2><div class="cols"><div class="col bad"><b>Người bệnh</b><span>Không biết triệu chứng nào bình thường, triệu chứng nào phải đi ngay.</span></div><div class="col bad"><b>Bác sĩ</b><span>Không thấy gì xảy ra ở nhà cho đến lần tái khám sau.</span></div><div class="col bad"><b>Thông tin</b><span>Nằm rải rác ở phần mềm bệnh viện, Zalo, điện thoại, giấy tờ. Không ai có bức tranh đầy đủ.</span></div></div>`],
+  [9000, `<div class="kick">Giải pháp</div><h2>Medus: một hồ sơ, bốn vai trò, bảy chặng chăm sóc liên tục</h2><div class="roles4"><span>Người bệnh</span><span>Điều dưỡng</span><span>Bác sĩ điều trị</span><span>Bác sĩ hội chẩn</span></div><ol class="st">${STAGES.map(s => `<li>${s}</li>`).join("")}</ol>`],
+  [6000, `<div class="kick">Kể lại từ đầu</div><h2>Cùng xem lại câu chuyện của cô Mai, lần này có Medus.</h2><p class="foot">Bản thử nghiệm v0.5 · tên người, kết quả, gợi ý AI đều là dữ liệu giả lập</p>`]
+];
+const OUTRO = [
+  [8500, `<div class="kick">Câu chuyện của cô Mai, phiên bản mới</div><h2>Cô không phải đi 500 km vì chuyện nhỏ. Và chuyện nguy hiểm không bị bỏ sót.</h2><p class="lead">Đêm cô sốt, điều dưỡng tiếp nhận sau vài phút, bác sĩ có đủ thông tin để ra chỉ định, cô được hướng dẫn đến cơ sở cấp cứu gần nhà.</p>`],
+  [11000, `<div class="kick">Medus giải quyết được gì</div><div class="cols"><div class="col good"><b>Người bệnh</b><span>Được phân loại triệu chứng từ xa, không phải đi xa vì chuyện nhỏ, không bỏ sót chuyện lớn. Nhắc thuốc, hướng dẫn chăm sóc, dinh dưỡng.</span></div><div class="col good"><b>Bác sĩ, điều dưỡng</b><span>Hồ sơ có cấu trúc trước khi gặp người bệnh, công cụ tính lâm sàng, hội chẩn trong ca, tóm tắt tái khám tự động.</span></div><div class="col good"><b>Bệnh viện, xã hội</b><span>Giảm nhập viện không cần thiết, giảm tải tuyến cuối, phát hiện biến chứng sớm hơn.</span></div></div>`],
+  [9000, `<div class="kick">11 tháng giai đoạn kiểm chứng</div><div class="cols"><div class="col"><b>12/2026 – 02/2027</b><span>Hoàn thiện ứng dụng di động Medus 1.0 trên iOS và Android.</span></div><div class="col"><b>03 – 08/2027</b><span>Thí điểm với 50 người bệnh và 5–10 nhân viên y tế tại Bệnh viện Ung Bướu TP.HCM, cơ sở 2 (dự kiến).</span></div><div class="col"><b>08 – 10/2027</b><span>Báo cáo kết quả thử nghiệm và phương án thương mại hóa.</span></div></div>`],
+  [7000, `<div class="brand">Medus</div><h2 style="font-weight:600;color:#d6e6ea">Chăm sóc liên tục, kể cả khi người bệnh ở xa bệnh viện</h2><p class="foot">Lê Hoàng Đạt · Tô Anh Kiệt · Bản thử nghiệm v0.5</p>`]
+];
+async function playSlides(list){ for (const [ms, html] of list){ if (!auto) throw 0; showSlide(html + `<div class="bar"><i></i></div>`); const bar = $("#slide .bar i"); bar.style.transition = `width ${ms}ms linear`; requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = "100%")); await W(ms); } }
+async function startVideo(){
+  fresh(); calcInit(); render(true);
+  auto = true; videoMode = true; lastStage = 0;
+  $("#videoBtn").setAttribute("aria-pressed","true"); $("#videoBtn span").textContent = "Dừng video";
+  try {
+    await playSlides(INTRO); $("#slide").hidden = true; $("#caption").hidden = false;
+    await SCRIPT(); await W(2500);
+    $("#caption").hidden = true; await playSlides(OUTRO);
+  } catch(e){ if (e!==0) console.error(e); }
+  const wasAuto = auto; auto = false; videoMode = false;
+  $("#videoBtn").setAttribute("aria-pressed","false"); $("#videoBtn span").textContent = "Chế độ video";
+  if (!wasAuto) $("#slide").hidden = true;
+}
+$("#videoBtn").addEventListener("click", () => auto ? stopAuto() : startVideo());
+document.addEventListener("keydown", e => { if (e.key==="Escape" && auto) stopAuto(); });
+if (location.hash === "#video") setTimeout(startVideo, 800);
+// Mở lại tái khám khi người dùng tự chuyển sang ngày 21
+A.go = (orig => v => { if (v==="followup"){ S.view.docA="plan"; render(true); return; } orig(v); })(A.go);
+A.startFU = () => { followupEnter(); S.view.docA="record"; render(true); };
+if (location.hash === "#auto") setTimeout(startAuto, 800);
+render(true);
+</script>
+
+</body>
+</html>
